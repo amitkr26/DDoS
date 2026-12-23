@@ -1,0 +1,97 @@
+{
+  "source_label": "hybrid_4x12_2n_195663",
+  "train_windows": 10355,
+  "train_benign": 1761,
+  "train_ddos": 8594,
+  "test_total_windows": 72170,
+  "test_eligible_windows": 53799,
+  "test_benign": 52083,
+  "test_ddos": 1716,
+  "test_excluded_other_attack": 18371,
+  "excluded_byte_features": [
+    "mean_in_bytes",
+    "mean_out_bytes",
+    "max_in_bytes",
+    "max_out_bytes",
+    "total_bytes",
+    "mean_bytes",
+    "std_bytes"
+  ],
+  "excluded_redundant_features": [
+    "mean_out_degree",
+    "mean_out_packets"
+  ],
+  "feature_sets": {
+    "flow_only": [
+      "flow_count",
+      "total_packets",
+      "mean_packets",
+      "std_packets",
+      "mean_duration_ms",
+      "std_duration_ms",
+      "max_duration_ms"
+    ],
+    "graph_only": [
+      "unique_sources",
+      "unique_destinations",
+      "node_count",
+      "edge_count",
+      "mean_in_degree",
+      "max_in_degree",
+      "max_out_degree",
+      "std_in_degree",
+      "std_out_degree",
+      "density",
+      "mean_in_packets",
+      "max_in_packets",
+      "max_out_packets",
+      "source_entropy",
+      "destination_entropy",
+      "source_concentration",
+      "destination_concentration"
+    ],
+    "combined": [
+      "flow_count",
+      "total_packets",
+      "mean_packets",
+      "std_packets",
+      "mean_duration_ms",
+      "std_duration_ms",
+      "max_duration_ms",
+      "unique_sources",
+      "unique_destinations",
+      "node_count",
+      "edge_count",
+      "mean_in_degree",
+      "max_in_degree",
+      "max_out_degree",
+      "std_in_degree",
+      "std_out_degree",
+      "density",
+      "mean_in_packets",
+      "max_in_packets",
+      "max_out_packets",
+      "source_entropy",
+      "destination_entropy",
+      "source_concentration",
+      "destination_concentration"
+    ]
+  },
+  "internal_validation_strategy": "bidirectional_LOCO_by_capture",
+  "folds": [
+    {
+      "name": "LOCO_train0_val1",
+      "train_n": 5482,
+      "val_n": 4873,
+      "train_pos": 5055,
+      "val_pos": 3539
+    },
+    {
+      "name": "LOCO_train1_val0",
+      "train_n": 4873,
+      "val_n": 5482,
+      "train_pos": 3539,
+      "val_pos": 5055
+    }
+  ]
+}

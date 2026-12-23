@@ -1,0 +1,16 @@
+{
+  "torch_version": "2.2.1",
+  "cuda_build": "11.8",
+  "cuda_available": true,
+  "gpu_name": "NVIDIA A100 80GB PCIe",
+  "gpu_capability": [
+    8,
+    0
+  ],
+  "cpu_threads_torch": 4,
+  "epochs": 40,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "seed": 42,
+  "architecture": "Linear(in,64)-ReLU-Dropout(0.1)-Linear(64,32)-ReLU-Linear(32,1)"
+}
