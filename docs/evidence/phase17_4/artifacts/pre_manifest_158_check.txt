@@ -1,0 +1,7 @@
+returncode=0
+ok_count=158
+non_ok_count=0
+--- NON-OK STDOUT ---
+
+--- STDERR ---
+

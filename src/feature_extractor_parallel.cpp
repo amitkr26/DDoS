@@ -1296,6 +1296,7 @@ void test_features() {
 // feature extraction function from feature_extractor_v2.cpp above.
 // ============================================================================
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <numeric>
@@ -1595,24 +1596,62 @@ struct CliOptions {
     bool skip_unit_tests = false;
 };
 
+int parse_positive_int(const std::string& raw, const std::string& option_name) {
+    if (raw.empty()) {
+        throw std::runtime_error("Empty value for " + option_name);
+    }
+    for (unsigned char ch : raw) {
+        if (ch < '0' || ch > '9') {
+            throw std::runtime_error("Invalid integer value for " + option_name + ": " + raw);
+        }
+    }
+    try {
+        size_t parsed_len = 0;
+        long long value = std::stoll(raw, &parsed_len, 10);
+        if (parsed_len != raw.size() || value <= 0 ||
+            value > static_cast<long long>(std::numeric_limits<int>::max())) {
+            throw std::runtime_error("Integer out of range for " + option_name + ": " + raw);
+        }
+        return static_cast<int>(value);
+    } catch (const std::out_of_range&) {
+        throw std::runtime_error("Integer overflow for " + option_name + ": " + raw);
+    } catch (const std::invalid_argument&) {
+        throw std::runtime_error("Invalid integer value for " + option_name + ": " + raw);
+    }
+}
+
 CliOptions parse_args(int argc, char* argv[]) {
     CliOptions opts;
     std::vector<std::string> pos;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if (arg == "--mode" && i + 1 < argc) {
+        if (arg == "--mode") {
+            if (i + 1 >= argc) {
+                throw std::runtime_error("Missing value for --mode");
+            }
             opts.mode = argv[++i];
-        } else if (arg == "--schedule" && i + 1 < argc) {
+        } else if (arg == "--schedule") {
+            if (i + 1 >= argc) {
+                throw std::runtime_error("Missing value for --schedule");
+            }
             opts.schedule = argv[++i];
-        } else if (arg == "--chunk" && i + 1 < argc) {
-            opts.chunk = std::stoi(argv[++i]);
-        } else if (arg == "--threads" && i + 1 < argc) {
-            opts.threads = std::stoi(argv[++i]);
+        } else if (arg == "--chunk") {
+            if (i + 1 >= argc) {
+                throw std::runtime_error("Missing value for --chunk");
+            }
+            opts.chunk = parse_positive_int(argv[++i], "--chunk");
+        } else if (arg == "--threads") {
+            if (i + 1 >= argc) {
+                throw std::runtime_error("Missing value for --threads");
+            }
+            opts.threads = parse_positive_int(argv[++i], "--threads");
         } else if (arg == "--no-lpt") {
             opts.sort_lpt = false;
         } else if (arg == "--skip-unit-tests") {
             opts.skip_unit_tests = true;
+        } else if (!arg.empty() && arg[0] == '-') {
+            throw std::runtime_error("Unknown option: " + arg);
         } else {
             pos.push_back(arg);
         }
@@ -1621,7 +1660,7 @@ CliOptions parse_args(int argc, char* argv[]) {
     if (pos.size() != 3) {
         throw std::runtime_error(
             "Usage: feature_extractor_parallel flows.bin windows.bin output.csv "
-            "[--mode seq|omp|mpi|hybrid] [--threads N] [--schedule dynamic|guided|static] "
+            "[--mode auto|seq|omp|mpi|hybrid] [--threads N] [--schedule dynamic|guided|static] "
             "[--chunk K] [--no-lpt] [--skip-unit-tests]"
         );
     }
@@ -1630,9 +1669,25 @@ CliOptions parse_args(int argc, char* argv[]) {
     opts.windows_path = pos[1];
     opts.output_path = pos[2];
 
-    if (opts.chunk <= 0) {
-        throw std::runtime_error("Chunk size must be positive");
+    if (opts.mode != "auto" && opts.mode != "seq" && opts.mode != "omp" &&
+        opts.mode != "mpi" && opts.mode != "hybrid") {
+        throw std::runtime_error("Invalid --mode: " + opts.mode + " (expected auto, seq, omp, mpi, or hybrid)");
     }
+
+    if (opts.schedule != "dynamic" && opts.schedule != "guided" && opts.schedule != "static") {
+        throw std::runtime_error("Invalid --schedule: " + opts.schedule + " (expected dynamic, guided, or static)");
+    }
+
+    if ((opts.mode == "seq" || opts.mode == "mpi") && opts.threads > 1) {
+        throw std::runtime_error("--threads > 1 is invalid with --mode " + opts.mode);
+    }
+
+#ifndef USE_MPI
+    if (opts.mode == "mpi" || opts.mode == "hybrid") {
+        throw std::runtime_error("--mode " + opts.mode + " requires a binary compiled with -DUSE_MPI");
+    }
+#endif
+
     return opts;
 }
 
@@ -1674,7 +1729,24 @@ int main(int argc, char* argv[]) {
     };
 
     try {
-        CliOptions opts = parse_args(argc, argv);
+        CliOptions opts;
+        bool cli_ok = true;
+        std::string cli_err;
+        try {
+            opts = parse_args(argc, argv);
+            if (num_ranks > 1 && (opts.mode == "seq" || opts.mode == "omp")) {
+                throw std::runtime_error("--mode " + opts.mode + " cannot be used with multiple MPI ranks");
+            }
+        } catch (const std::exception& e) {
+            cli_ok = false;
+            cli_err = e.what();
+        }
+        if (!check_global_error(cli_ok, cli_err)) {
+#ifdef USE_MPI
+            MPI_Finalize();
+#endif
+            return 1;
+        }
 
         // Verify platform little-endian assumption.
         uint32_t marker = 0x01020304;
@@ -1760,7 +1832,7 @@ int main(int argc, char* argv[]) {
         // Stage 2: Parallel graph construction and feature extraction.
         std::vector<WindowResult> local_results(local_indices.size());
         int actual_threads = 1;
-        int local_err = 0;
+        std::atomic<bool> local_err{false};
         std::string local_err_msg;
 
         auto t_compute_start = Clock::now();
@@ -1776,6 +1848,16 @@ int main(int argc, char* argv[]) {
             }
         } else {
 #ifdef _OPENMP
+            auto record_error = [&](const std::string& msg) {
+                #pragma omp critical(err_state)
+                {
+                    if (!local_err.load(std::memory_order_relaxed)) {
+                        local_err_msg = msg;
+                        local_err.store(true, std::memory_order_release);
+                    }
+                }
+            };
+
             #pragma omp parallel
             {
                 #pragma omp single
@@ -1785,70 +1867,61 @@ int main(int argc, char* argv[]) {
 
                 // Each thread opens its own independent file stream (zero sharing).
                 std::ifstream thread_input(opts.flows_path, std::ios::binary);
-                if (!thread_input) {
-                    #pragma omp critical
-                    {
-                        local_err = 1;
-                        local_err_msg = "Thread cannot open flow input";
+                bool stream_ok = static_cast<bool>(thread_input);
+                if (!stream_ok) {
+                    record_error("Thread cannot open flow input");
+                }
+
+                const size_t n = local_indices.size();
+                if (opts.schedule == "guided") {
+                    #pragma omp for schedule(guided, opts.chunk)
+                    for (size_t k = 0; k < n; ++k) {
+                        if (!stream_ok || local_err.load(std::memory_order_acquire)) {
+                            continue;
+                        }
+                        try {
+                            uint64_t idx = local_indices[k];
+                            local_results[k] = process_one_window(
+                                thread_input, fh, windows[idx], idx
+                            );
+                        } catch (const std::exception& e) {
+                            record_error(e.what());
+                        } catch (...) {
+                            record_error("Unknown exception in OpenMP worker");
+                        }
+                    }
+                } else if (opts.schedule == "static") {
+                    #pragma omp for schedule(static)
+                    for (size_t k = 0; k < n; ++k) {
+                        if (!stream_ok || local_err.load(std::memory_order_acquire)) {
+                            continue;
+                        }
+                        try {
+                            uint64_t idx = local_indices[k];
+                            local_results[k] = process_one_window(
+                                thread_input, fh, windows[idx], idx
+                            );
+                        } catch (const std::exception& e) {
+                            record_error(e.what());
+                        } catch (...) {
+                            record_error("Unknown exception in OpenMP worker");
+                        }
                     }
                 } else {
-                    const size_t n = local_indices.size();
-                    if (opts.schedule == "guided") {
-                        #pragma omp for schedule(guided, opts.chunk)
-                        for (size_t k = 0; k < n; ++k) {
-                            if (local_err) continue;
-                            try {
-                                uint64_t idx = local_indices[k];
-                                local_results[k] = process_one_window(
-                                    thread_input, fh, windows[idx], idx
-                                );
-                            } catch (const std::exception& e) {
-                                #pragma omp critical
-                                {
-                                    if (!local_err) {
-                                        local_err = 1;
-                                        local_err_msg = e.what();
-                                    }
-                                }
-                            }
+                    #pragma omp for schedule(dynamic, opts.chunk)
+                    for (size_t k = 0; k < n; ++k) {
+                        if (!stream_ok || local_err.load(std::memory_order_acquire)) {
+                            continue;
                         }
-                    } else if (opts.schedule == "static") {
-                        #pragma omp for schedule(static)
-                        for (size_t k = 0; k < n; ++k) {
-                            if (local_err) continue;
-                            try {
-                                uint64_t idx = local_indices[k];
-                                local_results[k] = process_one_window(
-                                    thread_input, fh, windows[idx], idx
-                                );
-                            } catch (const std::exception& e) {
-                                #pragma omp critical
-                                {
-                                    if (!local_err) {
-                                        local_err = 1;
-                                        local_err_msg = e.what();
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        #pragma omp for schedule(dynamic, opts.chunk)
-                        for (size_t k = 0; k < n; ++k) {
-                            if (local_err) continue;
-                            try {
-                                uint64_t idx = local_indices[k];
-                                local_results[k] = process_one_window(
-                                    thread_input, fh, windows[idx], idx
-                                );
-                            } catch (const std::exception& e) {
-                                #pragma omp critical
-                                {
-                                    if (!local_err) {
-                                        local_err = 1;
-                                        local_err_msg = e.what();
-                                    }
-                                }
-                            }
+                        try {
+                            uint64_t idx = local_indices[k];
+                            local_results[k] = process_one_window(
+                                thread_input, fh, windows[idx], idx
+                            );
+                        } catch (const std::exception& e) {
+                            record_error(e.what());
+                        } catch (...) {
+                            record_error("Unknown exception in OpenMP worker");
                         }
                     }
                 }
@@ -1868,7 +1941,7 @@ int main(int argc, char* argv[]) {
         auto t_compute_end = Clock::now();
         double local_compute_s = sec(t_compute_start, t_compute_end);
 
-        if (!check_global_error(local_err == 0, local_err_msg)) {
+        if (!check_global_error(!local_err.load(std::memory_order_acquire), local_err_msg)) {
 #ifdef USE_MPI
             MPI_Finalize();
 #endif

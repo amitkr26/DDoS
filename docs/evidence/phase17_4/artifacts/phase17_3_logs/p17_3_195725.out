@@ -1,0 +1,70 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdacd
+SLURM_JOB_ID = 195725
+SLURM_JOB_NAME = ddos_p17_3_reg
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = amitkumar
+SLURM_JOB_UID = 56311
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 1722293
+SLURM_SUBMIT_DIR = /home/amitkumar/DDoS/phase17_3_regression
+SLURM_CPUS_ON_NODE = 4
+SLURM_NTASKS = 4
+SLURM_TASK_PID = 1722293
+==========================================
+=== Compute Node Context ===
+Job ID: 195725
+Node: rdcn20
+CPUs: 4
+Thread(s) per core:  1
+Core(s) per socket:  24
+Socket(s):           2
+Model name:          Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz
+g++ (GCC) 12.3.0
+Copyright (C) 2022 Free Software Foundation, Inc.
+mpirun (Open MPI) 4.1.5
+
+=== A. POSITIVE REGRESSION MATRIX ===
+[PASS] P01_seq_1t | rc=0 | 0.053s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P02_omp_4t_dynamic | rc=0 | 0.032s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P03_omp_4t_static | rc=0 | 0.037s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P04_omp_4t_guided | rc=0 | 0.035s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P05_mpi_4x1 | rc=0 | 0.359s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P06_hybrid_2x2 | rc=0 | 0.301s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P07_omp_4t_dynamic_rep2 | rc=0 | 0.032s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] P08_hybrid_2x2_rep2 | rc=0 | 0.298s | sha256=a6b781ef9e834266 | vs_hist=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED] | vs_seq=[Rows compared: 416 | Integer/metadata mismatches: 0 | Float mismatches (>1e-12 tol): 0 | Max float abs diff: 0.000e+00 (col=) | Max float rel diff: 0.000e+00 | FEATURE_COMPARISON_PASSED]
+[PASS] DETERMINISM P02_omp_4t_dynamic == P07_omp_4t_dynamic_rep2 (a6b781ef9e834266b8efef466c78806cdcbc7f67aa0785c1d40e4d98717dcd03)
+[PASS] DETERMINISM P06_hybrid_2x2 == P08_hybrid_2x2_rep2 (a6b781ef9e834266b8efef466c78806cdcbc7f67aa0785c1d40e4d98717dcd03)
+
+=== B. INVALID CLI REGRESSION TESTS ===
+[PASS] C01_missing_val_threads | rc=1 | timeout=False | 0.003s | ERROR [rank 0]: Missing value for --threads
+[PASS] C02_unknown_flag | rc=1 | timeout=False | 0.002s | ERROR [rank 0]: Unknown option: --badflag
+[PASS] C03_invalid_mode | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: Invalid --mode: gpu (expected auto, seq, omp, mpi, or hybrid)
+[PASS] C04_invalid_schedule | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: Invalid --schedule: auto (expected dynamic, guided, or static)
+[PASS] C05_nonnumeric_threads | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: Invalid integer value for --threads: 4abc
+[PASS] C06_zero_chunk | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: Integer out of range for --chunk: 0
+[PASS] C07_negative_threads | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: Invalid integer value for --threads: -2
+[PASS] C08_overflow_threads | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: Integer out of range for --threads: 999999999999
+[PASS] C09_seq_with_threads4 | rc=1 | timeout=False | 0.001s | ERROR [rank 0]: --threads > 1 is invalid with --mode seq
+[PASS] C10_mpi_with_threads2 | rc=1 | timeout=False | 0.285s | ERROR [rank 0]: --threads > 1 is invalid with --mode mpi
+[PASS] C11_omp_bin_mpi_mode | rc=1 | timeout=False | 0.003s | ERROR [rank 0]: --mode mpi requires a binary compiled with -DUSE_MPI
+[PASS] C12_multirank_seq_mode | rc=1 | timeout=False | 2.318s | --------------------------------------------------------------------------
+[PASS] C13_multirank_invalid_chunk | rc=1 | timeout=False | 2.302s | --------------------------------------------------------------------------
+
+=== C. MALFORMED INPUT & WORKER-SIDE ERROR TESTS ===
+[PASS] M01_stage1_missing_file (stage1) | rc=1 | timeout=False | 0.003s | ERROR [rank 0]: Cannot open: /home/amitkumar/DDoS/phase17_3_regression/work/malformed/missing.bin
+[PASS] M02_stage1_trunc_flows (stage1) | rc=1 | timeout=False | 0.004s | ERROR [rank 0]: File size mismatch: /home/amitkumar/DDoS/phase17_3_regression/work/malformed/trunc_flows.bin
+[PASS] M03_stage1_trunc_windows (stage1) | rc=1 | timeout=False | 0.002s | ERROR [rank 0]: File size mismatch: /home/amitkumar/DDoS/phase17_3_regression/work/malformed/trunc_windows.bin
+[PASS] M04_stage1_bad_magic (stage1) | rc=1 | timeout=False | 0.004s | ERROR [rank 0]: Invalid magic: /home/amitkumar/DDoS/phase17_3_regression/work/malformed/bad_magic_flows.bin
+[PASS] M05_stage1_bad_offset (stage1) | rc=1 | timeout=False | 0.002s | ERROR [rank 0]: Non-contiguous window offset
+[PASS] M06_worker_omp_4t (worker_omp) | rc=1 | timeout=False | 0.009s | ERROR [rank 0]: Invalid flow duration
+[PASS] M07_worker_hybrid_2x2 (worker_hybrid) | rc=1 | timeout=False | 1.298s | --------------------------------------------------------------------------
+
+=== PHASE 17.3 SUITE SUMMARY: failures=0 ===
+PHASE_17_3_REGRESSION_ALL_PASSED

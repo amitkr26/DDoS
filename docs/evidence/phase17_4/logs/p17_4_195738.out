@@ -1,0 +1,52 @@
+==========================================
+SLURM_CLUSTER_NAME = paramrudra
+SLURM_ARRAY_JOB_ID = 
+SLURM_ARRAY_TASK_ID = 
+SLURM_ARRAY_TASK_COUNT = 
+SLURM_ARRAY_TASK_MAX = 
+SLURM_ARRAY_TASK_MIN = 
+SLURM_JOB_ACCOUNT = cdacd
+SLURM_JOB_ID = 195738
+SLURM_JOB_NAME = ddos_p17_4_ver
+SLURM_JOB_NODELIST = rdcn20
+SLURM_JOB_USER = amitkumar
+SLURM_JOB_UID = 56311
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 1724457
+SLURM_SUBMIT_DIR = /home/amitkumar/DDoS/phase17_4_verification
+SLURM_CPUS_ON_NODE = 4
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 1724457
+==========================================
+=== Phase 17.4 Compute Node Context ===
+Job ID: 195738
+Node: rdcn20
+CPUs allocated: 4
+Thread(s) per core:  1
+Core(s) per socket:  24
+Socket(s):           2
+Model name:          Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz
+Python 3.12.4
+=== TASK A: Streamlit 1.32.0 Verification ===
+Streamlit version: 1.32.0 (expected 1.32.0: True)
+verify_dashboard returncode: 0
+verify_dashboard passed: True
+
+=== TASK B: Remaining RF Checkpoint Verification ===
+Random_Forest__flow_only.joblib: sha256=109a775429090b8f80ea15e0b038ce0996cc3218682cdf77f8fc17eaf8c38571 warnings=0 features_match=True max_f64_vs_f32=2.980e-08 f32_roundtrip_diff=0.000e+00 class_mismatches=0 TP=1716 FP=50061 TN=2022 FN=0 Acc=0.069481 Prec=0.033142 Rec=1.000000 F1=0.064158 FPR=0.961177 AP_f64=0.512703
+Random_Forest__graph_only.joblib: sha256=57f073632e8939cdbb82f4bf7252550863181b1ebc711962351cd651aae5187d warnings=0 features_match=True max_f64_vs_f32=2.980e-08 f32_roundtrip_diff=0.000e+00 class_mismatches=0 TP=1716 FP=47379 TN=4704 FN=0 Acc=0.119333 Prec=0.034953 Rec=1.000000 F1=0.067544 FPR=0.909683 AP_f64=0.034740
+
+=== TASK C: Phase 17.3 Hashes & 158-File Manifest ===
+pre_manifest.sha256 check: returncode=0 ok=158 fail=0
+  feature_extractor_parallel.cpp: exists=True bytes=65734 sha256=f2c6fa75dcb2b429ee615a9adcb422c7b7c3034a208dd93bcdd190a3ed6c8cc5
+  bin/feature_extractor_omp: exists=True bytes=132536 sha256=f344d7fbd5d2b3f49a51ab59bc5876e52a6ea6251c6bc6ef1588baaad2da8342
+  bin/feature_extractor_hybrid: exists=True bytes=142464 sha256=be6b123e53310fbc84c44a17890596678ee5ca2e20636235b57152f96f78a1cc
+  phase17_3_suite.py: exists=True bytes=13348 sha256=5a4be93a02a7ae23de6203730ec5aff7ee5124364b13b06d5d721e380887057d
+  run_phase17_3.slurm: exists=True bytes=1128 sha256=e57557176fe0973bb369808197ea5acecb76d1298c665c87d8db63f78cd26964
+  logs/p17_3_195725.out: exists=True bytes=7733 sha256=19955bec7752f7d3d829e03962dacef45c6c8286a754da6ba8e1a21766440c9d
+  logs/p17_3_195725.err: exists=True bytes=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  compile_omp.log: exists=True bytes=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  compile_hybrid.log: exists=True bytes=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  pre_manifest.sha256: exists=True bytes=15133 sha256=9187ff8721ffc327d6b7fc0c72212c869ae9d81df121f1cb9418136568719709
+
+PHASE_17_4_REMOTE_OVERALL_OK=True

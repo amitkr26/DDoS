@@ -1,0 +1,244 @@
+{
+  "environment": {
+    "python_executable": "/home/apps/anaconda3/bin/python",
+    "python_version": "3.12.4",
+    "hostname": "rdcn20",
+    "slurm_job_id": "195738",
+    "packages": {
+      "streamlit": "1.32.0",
+      "pandas": "2.2.2",
+      "pyarrow": "14.0.2",
+      "numpy": "1.26.4",
+      "scikit_learn": "1.4.2",
+      "joblib": "1.4.2",
+      "matplotlib": "3.8.4"
+    }
+  },
+  "task_a_streamlit_1_32_0": {
+    "streamlit_version": "1.32.0",
+    "is_expected_1_32_0": true,
+    "app_py_sha256": "a4d782943d1b08388e5cae0e0a7bc93f67d69df1d29111b378f01d4ea3464c7c",
+    "verify_dashboard_sha256": "14816e53bd8cc5c442be08135fdf2438398f55ad061a0f3ab80816f0f59881ed",
+    "results_symlink_target": "/home/amitkumar/DDoS/results",
+    "verify_dashboard_returncode": 0,
+    "verify_dashboard_passed": true,
+    "harness_fallback_probe": null
+  },
+  "task_b_rf_remaining_checkpoints": {
+    "n_eligible_test_windows": 53799,
+    "total_window_comparisons": 107598,
+    "checkpoints": {
+      "Random_Forest__flow_only.joblib": {
+        "path": "/home/amitkumar/DDoS/results/ml/models/Random_Forest__flow_only.joblib",
+        "bytes": 17354968,
+        "sha256": "109a775429090b8f80ea15e0b038ce0996cc3218682cdf77f8fc17eaf8c38571",
+        "load_warnings": [],
+        "model_name": "Random_Forest",
+        "feature_set": "flow_only",
+        "n_features_schema": 7,
+        "n_features_checkpoint": 7,
+        "features_exact_match": true,
+        "features": [
+          "flow_count",
+          "total_packets",
+          "mean_packets",
+          "std_packets",
+          "mean_duration_ms",
+          "std_duration_ms",
+          "max_duration_ms"
+        ],
+        "scaler_is_none": true,
+        "threshold_saved": 0.5,
+        "seed_saved": 42,
+        "estimator_type": "RandomForestClassifier",
+        "estimator_params": {
+          "n_estimators": 200,
+          "max_depth": 16,
+          "min_samples_leaf": 2,
+          "class_weight": "balanced",
+          "random_state": 42,
+          "n_features_in_": 7
+        },
+        "comparison_vs_saved_parquet": {
+          "parquet_column": "prob__Random_Forest__flow_only",
+          "max_abs_diff_f64_vs_saved_f32": 2.9802235013143275e-08,
+          "mean_abs_diff_f64_vs_saved_f32": 1.4718063514082482e-08,
+          "max_abs_diff_f32_roundtrip_vs_saved": 0.0,
+          "class_mismatches_at_0_50": 0
+        },
+        "recomputed_metrics_f64_at_0_50": {
+          "tp": 1716,
+          "fp": 50061,
+          "tn": 2022,
+          "fn": 0,
+          "accuracy": 0.06948084536887303,
+          "precision": 0.0331421287444232,
+          "recall": 1.0,
+          "f1": 0.06415792720542875,
+          "fpr": 0.9611773515350498,
+          "average_precision_f64": 0.5127031567262815,
+          "average_precision_saved_f32": 0.513967135068926
+        },
+        "stored_csv_metrics": {
+          "accuracy": 0.069480845368873,
+          "precision": 0.0331421287444232,
+          "recall": 1.0,
+          "f1": 0.0641579272054287,
+          "fpr": 0.9611773515350498,
+          "pr_auc_ap": 0.5127034293201389,
+          "tp": 1716,
+          "tn": 2022,
+          "fp": 50061,
+          "fn": 0,
+          "threshold": 0.5,
+          "model": "Random_Forest",
+          "feature_set": "flow_only",
+          "train_s": 0.743057,
+          "infer_s": 0.117295,
+          "n_features": 7,
+          "device": NaN
+        }
+      },
+      "Random_Forest__graph_only.joblib": {
+        "path": "/home/amitkumar/DDoS/results/ml/models/Random_Forest__graph_only.joblib",
+        "bytes": 15469400,
+        "sha256": "57f073632e8939cdbb82f4bf7252550863181b1ebc711962351cd651aae5187d",
+        "load_warnings": [],
+        "model_name": "Random_Forest",
+        "feature_set": "graph_only",
+        "n_features_schema": 17,
+        "n_features_checkpoint": 17,
+        "features_exact_match": true,
+        "features": [
+          "unique_sources",
+          "unique_destinations",
+          "node_count",
+          "edge_count",
+          "mean_in_degree",
+          "max_in_degree",
+          "max_out_degree",
+          "std_in_degree",
+          "std_out_degree",
+          "density",
+          "mean_in_packets",
+          "max_in_packets",
+          "max_out_packets",
+          "source_entropy",
+          "destination_entropy",
+          "source_concentration",
+          "destination_concentration"
+        ],
+        "scaler_is_none": true,
+        "threshold_saved": 0.5,
+        "seed_saved": 42,
+        "estimator_type": "RandomForestClassifier",
+        "estimator_params": {
+          "n_estimators": 200,
+          "max_depth": 16,
+          "min_samples_leaf": 2,
+          "class_weight": "balanced",
+          "random_state": 42,
+          "n_features_in_": 17
+        },
+        "comparison_vs_saved_parquet": {
+          "parquet_column": "prob__Random_Forest__graph_only",
+          "max_abs_diff_f64_vs_saved_f32": 2.980172941757786e-08,
+          "mean_abs_diff_f64_vs_saved_f32": 1.3923604883607528e-08,
+          "max_abs_diff_f32_roundtrip_vs_saved": 0.0,
+          "class_mismatches_at_0_50": 0
+        },
+        "recomputed_metrics_f64_at_0_50": {
+          "tp": 1716,
+          "fp": 47379,
+          "tn": 4704,
+          "fn": 0,
+          "accuracy": 0.11933307310544805,
+          "precision": 0.03495264283531928,
+          "recall": 1.0,
+          "f1": 0.06754442935584815,
+          "fpr": 0.9096826219687806,
+          "average_precision_f64": 0.034739956864073905,
+          "average_precision_saved_f32": 0.034740263477023595
+        },
+        "stored_csv_metrics": {
+          "accuracy": 0.119333073105448,
+          "precision": 0.0349526428353192,
+          "recall": 1.0,
+          "f1": 0.0675444293558481,
+          "fpr": 0.9096826219687806,
+          "pr_auc_ap": 0.0347400178211591,
+          "tp": 1716,
+          "tn": 4704,
+          "fp": 47379,
+          "fn": 0,
+          "threshold": 0.5,
+          "model": "Random_Forest",
+          "feature_set": "graph_only",
+          "train_s": 0.575472,
+          "infer_s": 0.115118,
+          "n_features": 17,
+          "device": NaN
+        }
+      }
+    }
+  },
+  "task_c_phase17_3_audit": {
+    "phase17_3_hashes": {
+      "feature_extractor_parallel.cpp": {
+        "exists": true,
+        "bytes": 65734,
+        "sha256": "f2c6fa75dcb2b429ee615a9adcb422c7b7c3034a208dd93bcdd190a3ed6c8cc5"
+      },
+      "bin/feature_extractor_omp": {
+        "exists": true,
+        "bytes": 132536,
+        "sha256": "f344d7fbd5d2b3f49a51ab59bc5876e52a6ea6251c6bc6ef1588baaad2da8342"
+      },
+      "bin/feature_extractor_hybrid": {
+        "exists": true,
+        "bytes": 142464,
+        "sha256": "be6b123e53310fbc84c44a17890596678ee5ca2e20636235b57152f96f78a1cc"
+      },
+      "phase17_3_suite.py": {
+        "exists": true,
+        "bytes": 13348,
+        "sha256": "5a4be93a02a7ae23de6203730ec5aff7ee5124364b13b06d5d721e380887057d"
+      },
+      "run_phase17_3.slurm": {
+        "exists": true,
+        "bytes": 1128,
+        "sha256": "e57557176fe0973bb369808197ea5acecb76d1298c665c87d8db63f78cd26964"
+      },
+      "logs/p17_3_195725.out": {
+        "exists": true,
+        "bytes": 7733,
+        "sha256": "19955bec7752f7d3d829e03962dacef45c6c8286a754da6ba8e1a21766440c9d"
+      },
+      "logs/p17_3_195725.err": {
+        "exists": true,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "compile_omp.log": {
+        "exists": true,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "compile_hybrid.log": {
+        "exists": true,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "pre_manifest.sha256": {
+        "exists": true,
+        "bytes": 15133,
+        "sha256": "9187ff8721ffc327d6b7fc0c72212c869ae9d81df121f1cb9418136568719709"
+      }
+    },
+    "pre_manifest_158_returncode": 0,
+    "pre_manifest_158_ok_count": 158,
+    "pre_manifest_158_fail_lines": [],
+    "pre_manifest_158_stderr": "",
+    "suite_summary_copied": false
+  }
+}
