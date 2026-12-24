@@ -9,8 +9,9 @@ Compact final deliverables for the C-DAC Advanced Certificate Course in HPC (AI)
 - `results/hpc_benchmarks_all_reps.csv` — All 244 raw timing rows (including corrected historical job `195658` format).
 - `results/pilot_graph_samples.json` — Two verified communication graphs extracted directly from `data/pilot/flows.bin`.
 - `results/plots/` — 7 publication-ready PNG charts.
-- `results/ml/` — Feature schema, internal LOCO validation results, untouched external test results, domain-shift summary, GPU benchmark CSV, selected model metadata, compact Parquet datasets, and saved model weights (`Random_Forest__combined.joblib`, `MLP_PyTorch__flow_only.pt`, `MLP_PyTorch__combined.pt`).
-- `src/` — Shared parallel C++ processor (`feature_extractor_parallel.cpp`), Python helpers, ML/GPU scripts, and SLURM batch scripts.
+- `results/ml/` — Feature schema, internal LOCO validation results, untouched external test results, domain-shift summary, GPU benchmark CSV, selected model metadata, compact Parquet datasets, and saved model weights (all 3 LR models, all 3 PyTorch MLP models, and the selected `Random_Forest__combined.joblib`; the other 2 unselected RF `.joblib` files remain on PARAM Rudra under `/home/amitkumar/DDoS/results/ml/models/`).
+- `src/` — Shared parallel C++ processor (`feature_extractor_parallel.cpp`), validated sequential baseline (`feature_extractor_v2.cpp`, `run_sequential_v2.sh`), validation/diagnostic scripts, Python helpers, ML/GPU scripts, and SLURM batch scripts.
+- `docs/` — Original project synopsis, dataset description, previous presentation PDF, raw dataset audit notebook, compact raw-audit and windowed-metadata archives, and SHA-256 checksums for all archives. *(The two large binary/preprocessed archives `DDoS_HPC_Binary_V1_*.zip` [987 MB] and `DDoS_Preprocessed_V1_*.zip` [722 MB] exceed GitHub's 100 MB per-file limit; `DDoS_HPC_Binary_V1_*.zip` is stored on PARAM Rudra at `/home/amitkumar/DDoS/data/`.)*
 
 ## Launching the Streamlit Dashboard
 

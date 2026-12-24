@@ -276,15 +276,22 @@ def make_plots(hpc_sum: pd.DataFrame, val_agg: pd.DataFrame, ext_all: pd.DataFra
     }
 
     if not hpc_sum.empty:
+        # Tag 2-node MPI/Hybrid rows cleanly so 1-node and 2-node plot separately
+        hpc_plot = hpc_sum.copy()
+        hpc_plot["plot_mode"] = hpc_plot.apply(
+            lambda r: f"{r['mode']}_2n" if (r["alloc_nodes"] == 2 and r["mode"] in {"mpi", "hybrid"}) else r["mode"],
+            axis=1,
+        )
+
         # 1. Execution time comparison (wall time, median)
         fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
         for ax, ds, title in zip(axes, ["train_2019", "test_2018"], ["CIC-DDoS2019 (69.9M flows)", "NF-CSE-CIC-IDS2018-v3 (19.5M flows)"]):
-            sub = hpc_sum[(hpc_sum["dataset"] == ds) & (hpc_sum["schedule"].isin(["none", "dynamic"]))]
+            sub = hpc_plot[(hpc_plot["dataset"] == ds) & (hpc_plot["schedule"].isin(["none", "dynamic"]))]
             for mode in ["omp", "mpi", "hybrid", "mpi_2n", "hybrid_2n"]:
-                m = sub[sub["mode"] == mode].groupby("total_cpus", as_index=False)["median_wall_s"].min().sort_values("total_cpus")
+                m = sub[sub["plot_mode"] == mode].groupby("total_cpus", as_index=False)["median_wall_s"].min().sort_values("total_cpus")
                 if not m.empty:
                     ax.plot(m["total_cpus"], m["median_wall_s"], marker="o", label=labels_map[mode], color=palette[mode])
-            seq = sub[sub["mode"] == "seq"]
+            seq = sub[sub["plot_mode"] == "seq"]
             if not seq.empty:
                 ax.axhline(seq["median_wall_s"].iloc[0], ls="--", color=palette["seq"], label="Sequential (1 CPU)")
             ax.set_title(title)
@@ -299,9 +306,9 @@ def make_plots(hpc_sum: pd.DataFrame, val_agg: pd.DataFrame, ext_all: pd.DataFra
         # 2. Speedup vs CPU count
         fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
         for ax, ds, title in zip(axes, ["train_2019", "test_2018"], ["CIC-DDoS2019 (69.9M flows)", "NF-CSE-CIC-IDS2018-v3 (19.5M flows)"]):
-            sub = hpc_sum[(hpc_sum["dataset"] == ds) & (hpc_sum["schedule"].isin(["none", "dynamic"]))]
+            sub = hpc_plot[(hpc_plot["dataset"] == ds) & (hpc_plot["schedule"].isin(["none", "dynamic"]))]
             for mode in ["omp", "mpi", "hybrid", "mpi_2n", "hybrid_2n"]:
-                m = sub[sub["mode"] == mode].groupby("total_cpus", as_index=False)["speedup_wall"].max().sort_values("total_cpus")
+                m = sub[sub["plot_mode"] == mode].groupby("total_cpus", as_index=False)["speedup_wall"].max().sort_values("total_cpus")
                 if not m.empty:
                     ax.plot(m["total_cpus"], m["speedup_wall"], marker="o", label=labels_map[mode], color=palette[mode])
             ax.set_title(title)
@@ -316,9 +323,9 @@ def make_plots(hpc_sum: pd.DataFrame, val_agg: pd.DataFrame, ext_all: pd.DataFra
         # 3. Parallel efficiency vs CPU count
         fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
         for ax, ds, title in zip(axes, ["train_2019", "test_2018"], ["CIC-DDoS2019 (69.9M flows)", "NF-CSE-CIC-IDS2018-v3 (19.5M flows)"]):
-            sub = hpc_sum[(hpc_sum["dataset"] == ds) & (hpc_sum["schedule"].isin(["none", "dynamic"]))]
+            sub = hpc_plot[(hpc_plot["dataset"] == ds) & (hpc_plot["schedule"].isin(["none", "dynamic"]))]
             for mode in ["omp", "mpi", "hybrid", "mpi_2n", "hybrid_2n"]:
-                m = sub[sub["mode"] == mode].groupby("total_cpus", as_index=False)["efficiency_wall"].max().sort_values("total_cpus")
+                m = sub[sub["plot_mode"] == mode].groupby("total_cpus", as_index=False)["efficiency_wall"].max().sort_values("total_cpus")
                 if not m.empty:
                     ax.plot(m["total_cpus"], m["efficiency_wall"], marker="o", label=labels_map[mode], color=palette[mode])
             ax.axhline(1.0, ls=":", color="gray", label="Ideal (1.0)")
@@ -332,12 +339,12 @@ def make_plots(hpc_sum: pd.DataFrame, val_agg: pd.DataFrame, ext_all: pd.DataFra
         plt.close(fig)
 
         # 4. Throughput comparison (flows/sec)
-        fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+        fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6))
         for ax, ds, title in zip(axes, ["train_2019", "test_2018"], ["CIC-DDoS2019 (69.9M flows)", "NF-CSE-CIC-IDS2018-v3 (19.5M flows)"]):
-            sub = hpc_sum[(hpc_sum["dataset"] == ds) & (hpc_sum["schedule"].isin(["none", "dynamic"]))]
+            sub = hpc_plot[(hpc_plot["dataset"] == ds) & (hpc_plot["schedule"].isin(["none", "dynamic"]))]
             best_by_mode = []
             for mode in ["seq", "omp", "mpi", "hybrid", "mpi_2n", "hybrid_2n"]:
-                m = sub[sub["mode"] == mode].sort_values("flows_per_sec", ascending=False)
+                m = sub[sub["plot_mode"] == mode].sort_values("flows_per_sec", ascending=False)
                 if not m.empty:
                     top = m.iloc[0]
                     best_by_mode.append((f"{mode}\n({int(top['ranks'])}×{int(top['threads'])})", top["flows_per_sec"] / 1e6, palette.get(mode, "gray")))
@@ -369,7 +376,7 @@ def make_plots(hpc_sum: pd.DataFrame, val_agg: pd.DataFrame, ext_all: pd.DataFra
     axes[0].bar(x - width / 2, models_plot["val_f1"], width, label="Internal Val F1 (2019 LOCO)", color="#1f77b4")
     axes[0].bar(x + width / 2, models_plot["f1"], width, label="External Test F1 (2018)", color="#ff7f0e")
     axes[0].set_xticks(x)
-    axes[0].set_xticklabels(models_plot["label"], fontsize=8)
+    axes[0].set_xticklabels(models_plot["label"], fontsize=7, rotation=20, ha="right")
     axes[0].set_ylim(0, 1.08)
     axes[0].set_ylabel("Positive-class F1-score")
     axes[0].set_title("F1-score: Internal Validation vs External Test")
@@ -379,7 +386,7 @@ def make_plots(hpc_sum: pd.DataFrame, val_agg: pd.DataFrame, ext_all: pd.DataFra
     axes[1].bar(x - width / 2, models_plot["val_ap"], width, label="Internal Val PR-AUC (2019 LOCO)", color="#2ca02c")
     axes[1].bar(x + width / 2, models_plot["pr_auc_ap"], width, label="External Test PR-AUC (2018)", color="#d62728")
     axes[1].set_xticks(x)
-    axes[1].set_xticklabels(models_plot["label"], fontsize=8)
+    axes[1].set_xticklabels(models_plot["label"], fontsize=7, rotation=20, ha="right")
     axes[1].set_ylim(0, 1.08)
     axes[1].set_ylabel("PR-AUC (Average Precision)")
     axes[1].set_title("PR-AUC: Internal Validation vs External Test")
