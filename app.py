@@ -343,14 +343,14 @@ def main():
             "`average_precision_score`, not trapezoidal PR-AUC integration."
         )
 
-        p1 = PLOTS_DIR / "ml_detection_comparison.png"
+        p1 = PLOTS_DIR / "ml_detection_comparison_corrected.png"
         p2 = PLOTS_DIR / "confusion_matrix_selected.png"
         c1, c2 = st.columns([1.6, 1.0])
         if p1.exists():
             show_image(
                 c1,
                 p1,
-                caption="Internal Validation vs External Test Metrics (plot axis retains legacy 'PR-AUC (Average Precision)' label; values are stepwise Average Precision)",
+                caption="Internal Validation vs External Test Metrics vs Dummy_Majority Baselines (AP via sklearn.metrics.average_precision_score, not trapezoidal PR-AUC)",
             )
         if p2.exists():
             show_image(c2, p2, caption="Selected Model External Test Confusion Matrix (threshold = 0.50)")
