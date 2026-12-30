@@ -48,10 +48,14 @@ HISTORICAL_RESULTS_SHA256 = {
     "results/plots/ml_detection_comparison.png": "e2cd242387d6504e6adc755364f57e342dd1aac1b88eabef0c3b45792a0ef4e9",
 }
 
+# Note: Commit 75e8b0e baseline app.py was a4d782943d1b08388e5cae0e0a7bc93f67d69df1d29111b378f01d4ea3464c7c;
+# Commit 2629869 updated app.py to reference ml_detection_comparison_corrected.png, c775101 updated requirements.txt,
+# and the 6-section presentation update revised app.py and src/verify_dashboard.py.
 EXPECTED_SOURCES_AND_HARNESSES = {
     "src/feature_extractor_parallel.cpp": "f2c6fa75dcb2b429ee615a9adcb422c7b7c3034a208dd93bcdd190a3ed6c8cc5",
-    "app.py": "a4d782943d1b08388e5cae0e0a7bc93f67d69df1d29111b378f01d4ea3464c7c",
-    "src/verify_dashboard.py": "14816e53bd8cc5c442be08135fdf2438398f55ad061a0f3ab80816f0f59881ed",
+    "app.py": "6e3f96d57cdcbd74f4b45eed0db589806603e475bb2be249fcd06fb5264166b6",
+    "requirements.txt": "80953f6b024b759ca561bdfe9541efba437f4d9f985517657a71fdbf1d1a8a3e",
+    "src/verify_dashboard.py": "0b694db382cfc7652b6ae748acbcd54c23406089e62c4602b764f82041ccff7b",
     "src/regression_phase17_3/run_phase17_3.slurm": "e57557176fe0973bb369808197ea5acecb76d1298c665c87d8db63f78cd26964",
     "src/regression_phase17_3/phase17_3_suite.py": "5a4be93a02a7ae23de6203730ec5aff7ee5124364b13b06d5d721e380887057d",
     "src/verification_phase17_4/run_phase17_4.slurm": "513eb3d96f1a189781ae34ffede3cb8ad978b1bdf94864372fb33944a93ead37",
@@ -60,6 +64,7 @@ EXPECTED_SOURCES_AND_HARNESSES = {
 
 REQUIRED_DASHBOARD_RUNTIME_FILES = [
     "app.py",
+    "requirements.txt",
     "results/pilot_graph_samples.json",
     "results/hpc_benchmarks_summary.csv",
     "results/ml/feature_schema.json",
@@ -76,6 +81,7 @@ REQUIRED_DASHBOARD_RUNTIME_FILES = [
     "results/plots/hpc_efficiency.png",
     "results/plots/hpc_throughput.png",
     "results/plots/ml_detection_comparison.png",
+    "results/plots/ml_detection_comparison_corrected.png",
     "results/plots/confusion_matrix_selected.png",
     "results/plots/gpu_vs_cpu_mlp.png",
 ]
@@ -96,7 +102,7 @@ def main() -> int:
     for rel, exp in EXPECTED_SOURCES_AND_HARNESSES.items():
         act = sha256_bytes(ROOT / rel)
         assert act == exp, f"Source/harness mismatch: {rel} ({act} != {exp})"
-    print(f"SOURCES_AND_HARNESSES_7: PASS ({len(EXPECTED_SOURCES_AND_HARNESSES)} files)")
+    print(f"SOURCES_AND_HARNESSES_8: PASS ({len(EXPECTED_SOURCES_AND_HARNESSES)} files)")
 
     # 3. Verify archived Phase 17.4 evidence SHA256SUMS.txt
     ev_dir = ROOT / "docs" / "evidence" / "phase17_4"

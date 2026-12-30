@@ -27,18 +27,21 @@ Research and performance-evaluation deliverables for the C-DAC Advanced Certific
 
 Run commands from the repository root (`D:\HPC` on Windows, or any checked-out path):
 
-**Minimal Python dependencies for dashboard visualization:**
-`streamlit`, `pandas`, `numpy`, `pyarrow`, `matplotlib`
+**Minimal Python dependencies for dashboard visualization (`requirements.txt`):**
+`streamlit>=1.32.0`, `pandas>=2.2.2`, `numpy>=1.26.4`, `pyarrow>=14.0.2`, `matplotlib>=3.8.4`
 
 ```powershell
 # Optional one-time dependency install if not already present
-python -m pip install streamlit pandas numpy pyarrow matplotlib
+python -m pip install -r requirements.txt
 
 # Launch dashboard (from D:\HPC)
 python -m streamlit run app.py
 
-# Run portable automated dashboard verification suite (headless AppTest, 20 checks)
+# Run portable automated dashboard verification suite (headless AppTest, 19 checks)
 python -B src/verify_dashboard.py
+
+# Run final repository integrity, evidence, and documentation audit
+python -B src/verification_phase17_5/phase17_5_final_audit.py
 ```
 
 ### Required Runtime Files for Offline Dashboard Execution
@@ -48,7 +51,7 @@ python -B src/verify_dashboard.py
 - `results/ml/feature_schema.json`, `results/ml/selected_model_meta.json`, `results/ml/gpu_device_info.json`
 - `results/ml/ml_selection_ranking.csv`, `results/ml/ml_internal_validation_all.csv`, `results/ml/ml_external_test_all.csv`, `results/ml/domain_shift_summary.csv`, `results/ml/mlp_gpu_benchmarks.csv`
 - `results/ml/dashboard_test_predictions.parquet`
-- All 7 PNG plots in `results/plots/`
+- Dashboard PNG figures in `results/plots/` (`hpc_wall_time.png`, `hpc_speedup.png`, `hpc_efficiency.png`, `hpc_throughput.png`, `ml_detection_comparison_corrected.png`, `confusion_matrix_selected.png`, `gpu_vs_cpu_mlp.png`)
 
 **On PARAM Rudra (legacy Streamlit 1.32.0):**
 ```bash

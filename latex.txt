@@ -1,0 +1,1326 @@
+% DDoS HPC final report -- revised December 2026 (humanized prose + technical fixes).
+% Chapter 9 (Dashboard) and Listing C.6 left unchanged per request.
+% Compile main.tex with pdfLaTeX (2-3 passes). Existing images may be in figures/ or project root.
+\documentclass[11pt,letterpaper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[letterpaper,left=.75in,right=.75in,top=.76in,bottom=.77in,headheight=32pt,headsep=7pt,footskip=24pt]{geometry}
+\usepackage{mathptmx}
+\usepackage[scaled=.95]{helvet}
+\usepackage{courier}
+\usepackage{amsmath,amssymb}
+\usepackage[final]{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\graphicspath{{figures/}{./}}
+\setkeys{Gin}{draft=false}
+% Resolve original project names first; also support the aliases in the revised ZIP.
+% A missing chart is reported explicitly, not silently replaced with a blank box.
+\newcommand{\ProjectImage}[3][]{%
+  \IfFileExists{figures/#2}{\includegraphics[#1]{figures/#2}}{%
+    \IfFileExists{#2}{\includegraphics[#1]{#2}}{%
+      \IfFileExists{figures/#3}{\includegraphics[#1]{figures/#3}}{%
+        \IfFileExists{#3}{\includegraphics[#1]{#3}}{%
+          \PackageError{DDoSReport}{Image #2 not found}{Keep #2 in the project root or figures folder, then recompile.}}}}}}
+\usepackage{array,booktabs,tabularx}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+\definecolor{cdacblue}{HTML}{2F5496}
+\definecolor{brightblue}{HTML}{0070C0}
+\definecolor{headlight}{HTML}{E9EFF7}
+\definecolor{rowlight}{HTML}{F6F8FB}
+\definecolor{codebg}{HTML}{F1F4F8}
+\definecolor{codekw}{HTML}{164F89}
+\definecolor{codecmt}{HTML}{406B40}
+\definecolor{codestr}{HTML}{9C3A31}
+\setstretch{1.10}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\textfloatsep}{9pt}
+\setlength{\intextsep}{7pt}
+\captionsetup{font=small,labelfont=bf,justification=centering,skip=5pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{1}
+\setlength{\emergencystretch}{2em}
+\titleformat{\chapter}[display]{\normalfont\LARGE}{\centering\MakeUppercase{\chaptertitlename}~\thechapter}{9pt}{\raggedright\sffamily\color{cdacblue}\LARGE}
+\titleformat{name=\chapter,numberless}[block]{\normalfont\sffamily\color{cdacblue}\LARGE}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{-14pt}{12pt}
+\titleformat{\section}{\normalfont\sffamily\large\color{cdacblue}}{\thesection}{.5em}{}
+\titleformat{\subsection}{\normalfont\sffamily\bfseries\normalsize\color{cdacblue}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+% The cover retains its central C-DAC logo, but has no repeating header.
+% All other pages (including chapter openings) use the upper-left logo.
+\newcommand{\CDACHeaderLogo}{\ProjectImage[height=0.37in,keepaspectratio]{cdac_logo.png}{logo.png}}
+\fancypagestyle{coverpage}{%
+  \fancyhf{}%
+  \fancyfoot[R]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\fancypagestyle{frontmatter}{%
+  \fancyhf{}%
+  \fancyhead[L]{\CDACHeaderLogo}%
+  \fancyfoot[R]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\fancypagestyle{reportbody}{%
+  \fancyhf{}%
+  \fancyhead[L]{\CDACHeaderLogo}%
+  \fancyfoot[R]{\small\textcolor{cdacblue}{P a g e\ \ \thepage}\ |\ \pageref*{LastPage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\CDACHeaderLogo}%
+  \fancyfoot[R]{\small\textcolor{cdacblue}{P a g e\ \ \thepage}\ |\ \pageref*{LastPage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\newcommand{\frontchapter}[1]{\clearpage\thispagestyle{frontmatter}\begin{center}{\LARGE\bfseries\color{brightblue}\MakeUppercase{#1}}\end{center}\vspace{5pt}}
+\newcommand{\projecttitle}{A Scalable Hybrid MPI--OpenMP--GPU Framework for Graph-Based DDoS Detection and Network Traffic Analysis}
+\newcommand{\nasreenprn}{260710150013}
+\newcommand{\amitprn}{260710150004}
+\newcommand{\mehulprn}{260610160386}
+\newcommand{\guidefull}{Ms.~USHA RANI SARGURUNATHAN (Project Engineer)}
+\newcommand{\institution}{Centre for Development of Advanced Computing (C-DAC)}
+\newcommand{\institutionaddress}{CDAC DELHI, JASOLA VIHAR, NEW DELHI - 110025}
+\newcommand{\datasetA}{CIC-DDoS2019}
+\newcommand{\datasetB}{NF-CSE-CIC-IDS2018-v3}
+\lstset{backgroundcolor=\color{codebg},basicstyle=\ttfamily\small,keywordstyle=\color{codekw}\bfseries,commentstyle=\color{codecmt}\itshape,stringstyle=\color{codestr},breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!20},xleftmargin=3pt,xrightmargin=3pt,aboveskip=6pt,belowskip=6pt,captionpos=b,numbers=left,numberstyle=\tiny\color{gray},numbersep=5pt,showstringspaces=false,tabsize=4}
+\hypersetup{pdftitle={A Scalable Hybrid MPI--OpenMP--GPU Framework for Graph-Based DDoS Detection and Network Traffic Analysis},pdfauthor={Ms. Nasreen Parween, Mr. Amit Kumar, Mr. Mehul Lahot}}
+\makeatletter
+\renewcommand{\contentsname}{Table of Contents}
+\renewcommand*\l@chapter[2]{\ifnum\c@tocdepth>\m@ne
+  \addpenalty{-\@highpenalty}\vskip 1.4pt plus .2pt
+  {\bfseries\@dottedtocline{0}{0em}{1.9em}{#1}{#2}}\fi}
+\newcommand{\compacttoc}{\chapter*{\contentsname}{\small\setstretch{1}\setlength{\baselineskip}{10.6pt}\setlength{\parskip}{0pt}\@starttoc{toc}}}
+\newcommand{\combinedlists}{%
+\chapter*{List of Figures and List of Tables}\addcontentsline{toc}{chapter}{List of Figures and List of Tables}%
+{\small\setstretch{0.96}\setlength{\parskip}{0pt}\section*{List of Figures}\@starttoc{lof}\section*{List of Tables}\@starttoc{lot}}}
+\makeatother
+\begin{document}
+
+\pagenumbering{roman}
+\pagestyle{frontmatter}
+\begin{titlepage}
+\thispagestyle{coverpage}
+\centering
+\singlespacing
+\vspace*{0.2cm}
+
+{\Large\bfseries\color{cdacblue} Project Report\par}
+\vspace{0.25cm}
+{\large\bfseries\color{cdacblue} On\par}
+\vspace{0.3cm}
+
+{\LARGE\bfseries\color{cdacblue}
+A Scalable Hybrid MPI--OpenMP--GPU\\
+Framework for Graph-Based DDoS Detection\\
+and Network Traffic Analysis\par}
+
+\vspace{0.45cm}
+{\large Submitted in partial fulfillment of the requirements of the\\
+High Performance Computing Course\par}
+
+\vfill
+\ProjectImage[width=4.8cm]{cdac_logo.png}{logo.png}\par
+\vfill
+
+{\large\bfseries\color{cdacblue} Submitted by\par}
+\vspace{0.3cm}
+{\large
+Ms. Nasreen Parween (PRN: \nasreenprn{})\\[0.18cm]
+Mr. Amit Kumar (PRN: \amitprn{})\\[0.18cm]
+Mr. Mehul Lahot (PRN: \mehulprn{})\par}
+
+\vspace{0.45cm}
+{\large\bfseries\color{cdacblue} Under the Guidance of\par}
+\vspace{0.25cm}
+{\large \guidefull{}\\[0.15cm]
+\institution{}\\[0.10cm]
+\institutionaddress{}\par}
+\vspace{0.7cm}
+\rule{5.0cm}{0.4pt}\par
+{\small\textbf{Project Guide's Signature}\par}
+\vspace{0.25cm}
+{\small\bfseries December 2026\par}
+\end{titlepage}
+\setcounter{page}{2}
+
+% ==========================================================
+% CERTIFICATE (ii)
+% ==========================================================
+\frontchapter{Certificate}
+\begin{center}
+\singlespacing
+This is to certify that the project entitled\\[0.3cm]
+{\large\bfseries\color{cdacblue}\projecttitle}\\[0.3cm]
+has been carried out by the following students under my guidance in partial fulfillment of the requirements of the High Performance Computing Course at the \institution{}, Delhi.
+
+\vspace{0.4cm}
+The project builds and evaluates an offline framework for graph-based network traffic analysis and DDoS classification using sequential, OpenMP, MPI, and hybrid MPI--OpenMP feature extraction, together with machine-learning and GPU experiments.
+
+\vspace{2.1cm}
+
+{\large\bfseries\color{cdacblue} Submitted by\par}
+\vspace{0.22cm}
+Ms. Nasreen Parween (PRN: \nasreenprn{})\\[0.12cm]
+Mr. Amit Kumar (PRN: \amitprn{})\\[0.12cm]
+Mr. Mehul Lahot (PRN: \mehulprn{})
+
+\vspace{0.35cm}
+{\bfseries December 2026\par}
+
+\vspace{0.45cm}
+{\large\bfseries\color{cdacblue} Under the Guidance of\par}
+\vspace{0.18cm}
+\guidefull{}\\
+\institution{}\\[0.10cm]
+\institutionaddress{}
+
+\vfill
+\end{center}
+
+% ==========================================================
+% DECLARATION (iii)
+% ==========================================================
+\frontchapter{Declaration}
+
+We hereby declare that the project report entitled
+\textbf{``\projecttitle''} is our own work carried out during the High Performance Computing Course at the \institution{}, Delhi, Jasola Vihar, New Delhi (110025), under the guidance of \guidefull{}.
+
+All datasets, research papers, software libraries, and tools used in this project have been properly cited. Every experimental result in this report comes from the code, logs, and outputs we ran and saved during the project. We kept our full-dataset benchmark timings separate from the smaller post-fix regression tests, and we report both the strong HPC scaling and the weak cross-dataset ML results honestly. This report has not been submitted elsewhere for the award of any degree or diploma.
+
+\vspace{1.1cm}
+\begin{flushright}
+\rule{5.6cm}{0.4pt}\\
+(Ms. Nasreen Parween --- PRN: \nasreenprn{})\\[0.85cm]
+\rule{5.6cm}{0.4pt}\\
+(Mr. Amit Kumar --- PRN: \amitprn{})\\[0.85cm]
+\rule{5.6cm}{0.4pt}\\
+(Mr. Mehul Lahot --- PRN: \mehulprn{})
+\end{flushright}
+
+\vfill
+\noindent\textbf{Date:} \rule{2.5cm}{0.4pt} \hfill \textbf{Place:} CDAC Delhi, Jasola Vihar, New Delhi - 110025
+
+% ==========================================================
+% ACKNOWLEDGEMENT (iv)
+% ==========================================================
+\frontchapter{Acknowledgement}
+
+We thank the \institution{}, Delhi, Jasola Vihar, New Delhi (110025), for giving us the opportunity to carry out this project as part of the High Performance Computing Course.
+
+We are especially grateful to our project guide, \guidefull{}, for her guidance, feedback, and steady support throughout the project. We also thank the faculty members and technical staff at C-DAC Delhi for access to the PARAM Rudra supercomputer, which let us run our OpenMP, MPI, hybrid MPI--OpenMP, and GPU experiments on real multi-node hardware.
+
+Finally, we thank the Canadian Institute for Cybersecurity and the University of Queensland for publishing \datasetA{} and \datasetB{}, along with the open-source communities behind GCC, Open MPI, PyTorch, scikit-learn, and Streamlit.
+
+\vspace{0.9cm}
+\begin{center}
+{\large\bfseries\color{cdacblue}\underline{PROJECT TEAM}}\\[0.4cm]
+{\large
+Ms. Nasreen Parween (PRN: \nasreenprn{})\\[0.18cm]
+Mr. Amit Kumar (PRN: \amitprn{})\\[0.18cm]
+Mr. Mehul Lahot (PRN: \mehulprn{})
+}
+\end{center}
+
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{reportbody}
+\compacttoc
+\clearpage
+% \combinedlists
+
+\clearpage
+% \chapter*{List of Abbreviations}
+% \addcontentsline{toc}{chapter}{List of Abbreviations}
+% \begin{center}
+% {\fontsize{10.8}{12.4}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+% \rowcolors{2}{rowlight}{white}
+% \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.24286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.75714\textwidth-2\tabcolsep\relax}}
+% \toprule
+% \rowcolor{headlight} \textbf{Abbreviation} & \textbf{Meaning} \\ \midrule
+% AP & Average Precision \\
+% CIC & Canadian Institute for Cybersecurity \\
+% CPU & Central Processing Unit \\
+% CSV & Comma-Separated Values \\
+% CUDA & Compute Unified Device Architecture \\
+% DDoS & Distributed Denial-of-Service \\
+% F1 & Harmonic mean of precision and recall \\
+% FN / FP & False Negative / False Positive \\
+% FPR & False-Positive Rate \\
+% GNN & Graph Neural Network \\
+% GPU & Graphics Processing Unit \\
+% HPC & High Performance Computing \\
+% IP / IPv4 & Internet Protocol / Internet Protocol version 4 \\
+% LOCO & Leave-One-Capture-Out \\
+% LPT & Longest Processing Time \\
+% ML / MLP & Machine Learning / Multilayer Perceptron \\
+% MPI & Message Passing Interface \\
+% NFStream & Network flow analysis framework \\
+% OpenMP & Open Multi-Processing \\
+% ReLU & Rectified Linear Unit \\
+% RF & Random Forest \\
+% SHA-256 & Secure Hash Algorithm, 256-bit \\
+% SLURM & Slurm Workload Manager \\
+% TN / TP & True Negative / True Positive \\
+% \bottomrule
+% \end{tabular}}
+% \end{center}
+% \clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Distributed Denial-of-Service (DDoS) attacks try to overwhelm a service by flooding it from many sources at once. Looking at individual network flows misses that wider pattern---who talks to whom, and how concentrated the traffic is. Turning flows into communication graphs captures those relationships, but building graphs from tens of millions of rows sequentially is slow.
+
+In this project, we built an offline DDoS analysis pipeline combining engineered graph features, CPU parallelism, and machine learning. After auditing and removing exact duplicates, we worked with 89,431,893 cleaned flows (down from 90,543,166 raw rows) grouped into 82,525 non-empty five-second windows. Each window becomes a directed, weighted IPv4 graph from which our C++17 code extracts 33 numerical features (no Graph Neural Network is used). Because byte-counting semantics differ between dataset exporters, we dropped 7 byte-based features and 2 mathematically redundant means, leaving 24 predictors for cross-dataset ML.
+
+On PARAM Rudra, we compared sequential, OpenMP, MPI, and hybrid MPI--OpenMP execution over the same per-window logic. In our full-dataset runs, 48-thread OpenMP was fastest end-to-end, achieving 22.81\ensuremath{\times} wall-time speedup on CIC-DDoS2019 (0.369 s, $\approx$189.3M flows/s) and 8.01\ensuremath{\times} on NF-CSE-CIC-IDS2018-v3 (1.220 s). Across two nodes (80 CPUs), compute-only speedups reached 58.33\ensuremath{\times} (hybrid) and 60.26\ensuremath{\times} (MPI), though MPI launch overhead and serial CSV writing kept their wall times slower than single-node OpenMP. After fixing error-handling and CLI checks in the C++ code, we verified the updated binaries with a 416-window regression test on a 4-CPU node.
+
+We trained Logistic Regression, Random Forest, and a compact PyTorch MLP on flow-only, graph-only, and combined features using bidirectional Leave-One-Capture-Out validation on CIC-DDoS2019. Combined Random Forest won internally (0.9233 mean F1, 0.9706 AP) and was the only model to beat an all-DDoS dummy baseline (0.9004 F1). On the untouched NF-CSE-CIC-IDS2018-v3 test set (3.19\% DDoS vs 83.0\% in training), however, it collapsed to 0.0661 F1 and 92.98\% false-positive rate. Flow-only MLP ranked best externally (0.5448 AP) but still produced too many false alarms (0.1723 F1) for practical alerting. A separate NVIDIA A100 test for the MLP showed almost no training gain (1.02\ensuremath{\times}) and helped inference only on the full 53,799-window batch (1.64\ensuremath{\times} end-to-end).
+
+{\small \textbf{Keywords: DDoS detection, graph-based traffic analysis, OpenMP, MPI, HPC, machine learning, domain shift.}}
+
+\clearpage
+\chapter{Introduction}
+\section{Project overview}
+DDoS attacks disrupt online services by exhausting bandwidth, connection tables, or server CPU using traffic from many sources at once. Because attack patterns vary across tools and network setups, single-flow statistics like packet count or duration often miss how hosts coordinate.
+
+A communication graph adds that missing context inside a short time slice: IP addresses become nodes, and directed flows become weighted edges. From each graph we can compute fan-in, density, entropy, and traffic concentration alongside standard flow statistics.
+
+\section{Problem statement}
+We focused on two practical challenges. First, building graphs and extracting features across nearly 90 million flows sequentially takes time and naturally benefits from parallelization across cores and nodes. Second, a classifier that scores well inside one dataset often fails on a different network. We therefore evaluate HPC speedup and cross-dataset ML performance separately instead of letting strong numbers on one hide weak results on the other.
+
+\section{Research objectives and scope}
+\begin{itemize}
+\item Audit, clean, deduplicate, and window both datasets into five-second capture-aware slices stored in validated binary files.
+\item Build one shared C++17 graph and feature extractor supporting sequential, OpenMP, MPI, and hybrid MPI--OpenMP modes with identical, deterministically ordered output.
+\item Benchmark wall time, speedup, efficiency, and throughput on PARAM Rudra, then test whether fixed-length graph + flow fingerprints improve on flow-only features across Logistic Regression, Random Forest, and MLP.
+\item Check where an NVIDIA A100 GPU actually helps the small PyTorch MLP across training and inference batch sizes.
+\item Build an offline Streamlit dashboard to inspect the saved datasets, features, predictions, and benchmark outputs.
+\end{itemize}
+\textbf{Scope:} Everything in this project is offline replay analysis at the five-second window level---not live packet capture or automated attack blocking. GPU acceleration applies strictly to the PyTorch MLP, not graph construction.
+
+\clearpage
+\chapter{Literature Survey and Technical Stack}
+\section{Network-flow datasets}
+CIC-DDoS2019 \cite{sharafaldin2019} is widely used for labeled DDoS studies and gives us two separate capture days (\texttt{01-12} and \texttt{03-11}) for internal cross-capture validation. NetFlow-style datasets aim to standardize flow fields across collectors \cite{sarhan2021}, so we used NF-CSE-CIC-IDS2018-v3 \cite{luay2025} from the University of Queensland as an external testbed collected under a different exporter and network setup.
+
+\section{Graph-based traffic analysis}
+Recent DDoS papers such as FTG-Net \cite{barsellotti2023} and FTG-Net-E \cite{abubakar2024} build hierarchical flow and traffic graphs for Graph Neural Networks (GNNs). We deliberately took a simpler route better suited to fast CPU parallelization: extracting fixed, interpretable graph descriptors from each five-second window and passing them to standard classifiers. No GNN or message-passing network was used.
+
+\section{Machine-learning approaches}
+We compared three distinct model families: Logistic Regression as a linear baseline, Random Forest \cite{breiman2001} as a non-linear tree ensemble, and a compact PyTorch MLP \cite{paszke2019}. Classical models and stepwise Average Precision (\texttt{average\_precision\_score} \cite{sklearn-ap}) were run with scikit-learn \cite{pedregosa2011}. Because CIC-DDoS2019 is heavily attack-skewed, we always compare F1 and AP against an all-DDoS dummy baseline and inspect false-positive rates directly.
+
+\section{HPC and research positioning}
+OpenMP \cite{dagum1998} handles shared-memory threads within one node, while MPI \cite{mpiforum} splits independent windows across distributed-memory nodes. Testing both together lets us see where multi-node overhead begins to outweigh extra CPU cores on a sub-second workload, and whether GPU offload pays off for a small tabular MLP.
+
+\clearpage
+\section{Computing environment}
+We developed and tested scripts on a local workstation, ran the parallel C++ benchmarks on PARAM Rudra CPU nodes, and ran the PyTorch MLP GPU comparison on a single NVIDIA A100 node.
+
+\begin{table}[H]
+\centering
+\caption{Hardware used}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.29286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.70714\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Component} & \textbf{Configuration} \\ \midrule
+Local workstation & Intel Core i5-11400; 6 physical cores, 12 logical processors \\
+HPC platform & PARAM Rudra (C-DAC Delhi) \\
+Tested HPC CPU node & Dual-socket Intel Xeon Gold 6240R; 48 physical cores, $\approx$187 GiB RAM/node \\
+GPU node & NVIDIA A100 PCIe, 80 GB memory \\
+Storage & Local workstation and PARAM Rudra cluster storage \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\section{Software and functional requirements}
+\begin{table}[H]
+\centering
+\caption{Software stack}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.37857\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.62143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Technology} & \textbf{Role} \\ \midrule
+Python; Pandas 2.2.2; NumPy 1.26.4; PyArrow 14.0.2 & Data audit, analysis, and Parquet I/O \\
+C++17; GCC 12.3.0 & Graph construction and feature extraction \\
+OpenMP; Open MPI 4.1.5 & Shared-memory and distributed-memory execution \\
+SLURM & HPC job scheduling and allocation \\
+Scikit-learn 1.4.2; Joblib 1.4.2 & Classical models, metrics, serialized checkpoints \\
+PyTorch 2.2.1; CUDA 11.8 & MLP training and inference; GPU support \\
+Jupyter Notebook; Matplotlib 3.8.4 & Exploratory audit and result plots \\
+Streamlit 1.68.0 / 1.32.0 & Offline dashboard, tested locally and on cluster \\
+\bottomrule
+\end{tabular}}
+\end{table}
+Every execution mode had to read the same validated binary inputs, run identical feature math, and write output rows in deterministic order. On PARAM Rudra, our jobs ran within allocated 1-node (48 CPU), 2-node (80 CPU), and single-GPU allocations (total cluster-wide capacity is not referenced here).
+
+\clearpage
+\chapter{Dataset Description and Preprocessing}
+\section{Dataset audit and capture structure}
+Both datasets contain labeled network-flow records from different traffic-capture environments. After normalizing fields and removing exact duplicate rows, we kept all 82,525 non-empty windows for HPC feature extraction; 64,154 of those windows are eligible for binary DDoS-vs-benign classification.
+
+\begin{table}[H]
+\centering
+\caption{Dataset audit and window counts}
+{\fontsize{9.7}{11.2}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.29286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.19714\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.29286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.21714\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Stage} & \textbf{CIC-DDoS2019} & \textbf{NF-CSE-CIC-IDS2018-v3} & \textbf{Total} \\ \midrule
+Raw flows & 70,427,637 & 20,115,529 & 90,543,166 \\
+Exact duplicates & 482,799 & 628,474 & 1,111,273 \\
+Clean flows & 69,944,838 & 19,487,055 & 89,431,893 \\
+Non-empty windows & 10,355 & 72,170 & 82,525 \\
+Benign windows & 1,761 & 52,083 & 53,844 \\
+DDoS windows & 8,594 & 1,716 & 10,310 \\
+Other-attack windows & 0 & 18,371 & 18,371 \\
+Binary-eligible windows & 10,355 & 53,799 & 64,154 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{figure}[H]
+\centering
+\resizebox{.94\textwidth}{!}{%
+\begin{tikzpicture}[x=0.116cm,y=0.62cm,font=\small]
+  \foreach \x in {0,25,50,75,100} {
+    \draw[gray!25] (\x,.4)--(\x,3);
+    \node[anchor=north,font=\scriptsize] at (\x,.34) {\x\%};
+  }
+  \node[anchor=east,align=right] at (-2,2.55) {CIC-DDoS2019};
+  \node[anchor=east,align=right] at (-2,1.3) {External eligible};
+  \fill[gray!35] (0,2.15) rectangle (17.01,2.95);
+  \fill[cdacblue!85] (17.01,2.15) rectangle (100,2.95);
+  \fill[gray!35] (0,.9) rectangle (96.81,1.7);
+  \fill[cdacblue!85] (96.81,.9) rectangle (100,1.7);
+  \node[font=\scriptsize] at (8.505,2.55) {17.0\%};
+  \node[white] at (58.5,2.55) {83.0\%};
+  \node at (48.4,1.3) {96.81\%};
+  \node[anchor=west,font=\scriptsize] at (101,1.3) {3.19\%};
+  \fill[gray!35] (25,-1.05) rectangle (29,-.7);
+  \node[anchor=west,font=\footnotesize] at (30,-.88) {Benign};
+  \fill[cdacblue!85] (49,-1.05) rectangle (53,-.7);
+  \node[anchor=west,font=\footnotesize] at (54,-.88) {DDoS};
+\end{tikzpicture}
+}
+\caption{Class distribution among eligible binary windows; other attacks are excluded.}
+\label{fig:balance}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{CIC-DDoS2019 capture groups}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.25000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25000\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Capture} & \textbf{Benign} & \textbf{DDoS} & \textbf{Total} \\ \midrule
+01-12 & 427 & 5,055 & 5,482 \\
+03-11 & 1,334 & 3,539 & 4,873 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+Class balance flips completely between the two datasets: DDoS accounts for 83.0\% of development windows but only 3.19\% of external eligible windows. We did not downsample either dataset; every cleaned flow and non-empty window goes through HPC feature extraction.
+
+\clearpage
+\section{Data cleaning, windowing and binary storage}
+We mapped both datasets into a common record format containing timestamp, duration, forward/backward packet and byte counts, IPv4 addresses, ports, protocol, and labels. During auditing we checked for missing values, malformed IPs or ports, negative durations, and unit mismatches. All 18 CIC-DDoS2019 source CSVs store flow duration in microseconds, so we converted them to milliseconds. NF-CSE-CIC-IDS2018-v3 already stores duration in milliseconds (confirmed against flow start/end timestamps with zero discrepancies over 1 ms). Even with matching units, CICFlowMeter and NFStream do not always define byte counts the same way, which shaped our feature selection in Chapter 4.
+
+We removed exact duplicate rows after normalizing field types (482,799 in CIC-DDoS2019 \texttt{03-11/Syn.csv} and 628,474 in NF-CSE-CIC-IDS2018-v3). Zero-duration, zero-byte, and self-loop flows were retained---the SYN capture in particular contains many zero-byte records---so we do not distort flow totals before building graphs.
+
+\subsection{Capture-aware window generation}
+\begin{equation}\mathrm{Window\ ID}=\left\lfloor\frac{t_{\mathrm{ms}}}{5000}\right\rfloor\end{equation}
+Each window covers the half-open interval $[t, t + 5000)$ in milliseconds, uniquely identified by dataset code, capture code, and window ID. Within a capture, records can span source files (16 CIC windows cross attack CSV boundaries), while cross-capture merging is disallowed.
+
+Presence-based window labels are defined as: \texttt{0} = pure benign flows only; \texttt{1} = at least one DDoS flow and no other attack; \texttt{-1} = any other attack category present. All non-empty windows go through HPC feature extraction; label \texttt{-1} windows are excluded from binary ML training and evaluation.
+
+\begin{table}[H]
+\centering
+\caption{Validated binary file layout}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.23571\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.09286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.67143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Structure} & \textbf{Bytes} & \textbf{Contents} \\ \midrule
+File header & 64 & Format identifier, version, header/record sizes, endianness, count, window duration, dataset code \\
+Flow record & 64 & Timestamp; duration; directional packets/bytes; IPv4 endpoints; ports; protocol \\
+Window index & 32 & Window ID, starting record offset, count, capture code \\
+\bottomrule
+\end{tabular}}
+\end{table}
+C++ \texttt{static\_assert} checks verify struct sizes and byte offsets at compile time. Runtime checks validate magic headers, version, endianness, dataset code, window length, record count, exact file size, and contiguous in-range windows. SHA-256 checksums verify staged archives before every benchmark run.
+
+The binary signatures are \texttt{DDOSFLW1} and \texttt{DDOSWIN1}, stored as \texttt{flows.bin} and \texttt{windows.bin}.
+
+\clearpage
+\chapter{Proposed Methodology and Graph Architecture}
+\section{Overall pipeline}
+Preprocessing generates one shared set of validated binary records and window boundaries used by all CPU execution modes. Each independent window is converted into a graph and summarized into numerical features, while the separate A100 experiment benchmarks PyTorch MLP training and inference.
+
+\begin{figure}[H]
+\centering
+\resizebox{.82\textwidth}{!}{%
+\begin{tikzpicture}[node distance=.5cm,
+ box/.style={draw=cdacblue!70,rounded corners=2pt,fill=cdacblue!8,align=center,font=\small,text width=5.7cm,minimum height=.75cm},
+ arr/.style={-{Latex[length=2mm]},thick,cdacblue!85}]
+ \node[box] (a) {CIC-DDoS2019\\Development dataset};
+ \node[box,right=1.15cm of a] (b) {NF-CSE-CIC-IDS2018-v3\\External dataset};
+ \node[box,below=.55cm of a,xshift=3.6cm,text width=7cm] (clean) {Audit, normalize, deduplicate\\Capture-aware 5-second windows};
+ \node[box,below=of clean] (bin) {Validated binary flow and window files};
+ \node[box,below=of bin] (hpc) {Sequential, OpenMP, MPI, hybrid C++17\\33 graph and flow statistics};
+ \node[box,below=of hpc] (ml) {24 predictors: LR, RF, MLP\\Internal LOCO and external test};
+ \node[box,right=.7cm of ml,text width=3.0cm,fill=green!8] (gpu) {Separate A100\\MLP benchmark};
+ \node[box,below=of ml] (dash) {Saved outputs, verification, dashboard};
+ \draw[arr] (a.south) |- (clean.west); \draw[arr] (b.south) |- (clean.east);
+ \foreach \u/\v in {clean/bin,bin/hpc,hpc/ml,ml/dash} \draw[arr] (\u)--(\v);
+ \draw[arr,dashed] (ml)--(gpu);
+\end{tikzpicture}
+}
+\caption{End-to-end project workflow. The GPU branch is exclusive to the MLP.}
+\label{fig:pipeline}
+\end{figure}
+\subsection{Window-level feature extraction (overview)}
+\begin{itemize}
+\item Read the indexed window and validate its flow records.
+\item Insert all IPv4 endpoints into the node set. Aggregate non-self-loop flows by ordered endpoint pair, summing flow, packet, and byte weights.
+\item Compute topology, traffic-distribution, and conventional flow statistics; check conservation and finite values.
+\item Return metadata and 33 features placed back into the window's original index slot.
+\end{itemize}
+{\small \textit{Every CPU mode calls the same per-window C++ function. Key source excerpts appear in Appendix C.}}
+
+\clearpage
+\section{Directed weighted graph construction}
+For each window we construct a directed graph $G = (V, E)$, where $V$ contains all distinct IPv4 endpoints. Each flow from $u$ to $v$ with $u \neq v$ maps to the directed edge $(u, v)$; reverse traffic $(v, u)$ is kept separate. Repeated flows on the same ordered pair are merged into one edge carrying three weights: flow count, bidirectional packet sum, and bidirectional byte sum.
+
+\begin{equation}\begin{aligned} w_f(u,v)&=\sum_{i\in E_{uv}}1,\quad w_p(u,v)=\sum_{i\in E_{uv}}(p_{i,1}+p_{i,2}),\\ w_b(u,v)&=\sum_{i\in E_{uv}}(b_{i,1}+b_{i,2}).\end{aligned}\end{equation}
+A 64-bit key packs the source IPv4 address into the upper 32 bits and the destination into the lower 32 bits, keeping $A \to B$ distinct from $B \to A$ for fast hash-map aggregation.
+
+\begin{figure}[H]
+\centering
+\resizebox{.82\textwidth}{!}{%
+\begin{tikzpicture}[host/.style={circle,draw=cdacblue,very thick,fill=cdacblue!12,minimum size=1.1cm,font=\large},
+ arr/.style={-{Latex[length=2.2mm]},thick,cdacblue!80},font=\small]
+ \node[host] (a) at (0,0) {A}; \node[host] (b) at (5,0) {B}; \node[host] (c) at (2.5,-2.2) {C};
+ \draw[arr] (a) to[bend left=16] node[above] {A $\to$ B: aggregated weights} (b);
+ \draw[arr] (b) to[bend left=16] node[below] {B $\to$ A: separate edge} (a);
+ \draw[arr] (a)--node[below left] {A $\to$ C} (c);
+ \draw[arr] (c)--node[below right] {C $\to$ B} (b);
+ \draw[arr,dashed,gray] (a) to[out=125,in=55,looseness=6] node[above,align=center] {Self-loop counted\\separately} (a);
+ \node[draw=cdacblue!60,rounded corners,fill=cdacblue!7,align=center,text width=4.1cm] at (9.2,-.8) {Edge weights\\flow count\\packet sum\\byte sum};
+\end{tikzpicture}
+}
+\caption{Conceptual directed weighted graph for one window. A self-loop contributes to flow statistics but is excluded from graph edges.}
+\label{fig:graph}
+\end{figure}
+\subsection{Self-loop handling and validation}
+An endpoint that appears only in a self-loop stays in $V$, while the loop itself is excluded from $E$. That keeps loopback traffic from skewing edge count, density, degrees, or weighted graph totals, while still counting those flows in the conventional statistics and source/destination distributions.
+
+\begin{equation}F=F_G+F_L,\qquad P_{\mathrm{all}}=P_G+P_L,\qquad B_{\mathrm{all}}=B_G+B_L\end{equation}
+Here $G$ is the non-self-loop graph contribution and $L$ is the self-loop contribution. Any mismatch, non-finite feature, or out-of-range value raises an error instead of writing a bad row silently.
+
+\clearpage
+\section{Feature definitions and cross-dataset selection}
+Our extractor outputs 36 columns per window: 3 keys (\texttt{dataset\_code}, \texttt{capture\_code}, \texttt{window\_id}) and 33 numerical features covering topology, weighted degrees, endpoint distributions, and flow statistics.
+
+\subsection{Topology and traffic-weight statistics}
+In-degree $d_{\mathrm{in}}(v)$ counts distinct incoming directed edges and out-degree $d_{\mathrm{out}}(v)$ counts outgoing edges. Across all nodes (including zero-degree nodes), mean in-degree and mean out-degree both equal $|E|/|V|$, and standard deviations use population normalization:
+
+\begin{equation}\sigma=\sqrt{\frac{\sum_{v\in V}\left(d(v)-\bar{d}\right)^2}{|V|}}\end{equation}
+\begin{equation}D=\begin{cases}\dfrac{|E|}{|V|(|V|-1)},&|V|>1,\\0,&\text{otherwise.}\end{cases}\end{equation}
+Weighted degrees accumulate incoming and outgoing packet and byte totals. As with unweighted degrees, the mean incoming and outgoing totals over $V$ are equal because each edge contributes once at each endpoint.
+
+\subsection{Distribution and flow statistics}
+For each source or destination IP $i$, $p_i$ is its share of original window flows (including self-loops). Base-2 Shannon entropy and concentration capture diversity and dominance:
+
+\begin{equation}H=-\sum_i p_i\log_2(p_i),\qquad C=\max_i p_i\end{equation}
+Conventional flow statistics include flow count, total/mean/population std of packets and bytes, and mean/population std/max duration. We used Welford's running-statistics update so means and variances stay numerically stable in a single pass.
+
+\subsection{Selection of 24 predictors}
+Seven byte-based features were dropped because CICFlowMeter and NFStream measure bytes differently: mean/max incoming and outgoing bytes, total bytes, mean bytes, and std of bytes. Two more---\texttt{mean\_out\_degree} and \texttt{mean\_out\_packets}---are algebraically identical to their incoming counterparts (verified max difference $<10^{-12}$ across all 82,525 windows). That leaves 7 flow features and 17 graph features (24 predictors total, listed in Appendix A).
+
+{\small For a window with $F$ flows, $V$ nodes, and $E$ unique directed edges, each pass performs one scan over the flows plus hash-map aggregation over nodes and edges, roughly $O(F + V + E)$ expected work per window.}
+
+\clearpage
+\chapter{HPC Implementation and Performance Analysis}
+\section{Parallel feature-extraction implementation}
+Our main C++17 program is \texttt{src/feature\_extractor\_parallel.cpp}, which reuses the validated per-window graph and feature functions from the sequential baseline (\texttt{src/feature\_extractor\_v2.cpp}). Because each five-second window is independent, windows are the natural unit of parallel work.
+
+Excerpts for the graph builder and OpenMP/MPI pipeline appear in Listings~\ref{lst:cpp-graph} and~\ref{lst:cpp-hybrid} (Appendix C).
+
+\begin{figure}[H]
+\centering
+\resizebox{.95\textwidth}{!}{%
+\begin{tikzpicture}[box/.style={draw=cdacblue!65,rounded corners=2pt,fill=cdacblue!8,align=center,font=\small,minimum height=.85cm,text width=3.1cm},arr/.style={-{Latex[length=2mm]},thick,cdacblue!80}]
+ \node[box,text width=6.3cm] (input) at (0,0) {Binary records \& window indices};
+ \node[box,text width=6.3cm] (engine) at (0,-1.45) {Shared per-window graph feature extractor};
+ \node[box] (seq) at (-5.7,-3.1) {Sequential\\one worker};
+ \node[box] (omp) at (-1.9,-3.1) {OpenMP\\shared threads};
+ \node[box] (mpi) at (1.9,-3.1) {MPI\\distributed ranks};
+ \node[box] (hyb) at (5.7,-3.1) {Hybrid\\ranks $\times$ threads};
+ \node[box,text width=6.3cm] (out) at (0,-4.85) {Restore original order; write CSV};
+ \draw[arr] (input)--(engine);
+ \foreach \n in {seq,omp,mpi,hyb} {\draw[arr] (engine.south)--(\n.north);\draw[arr] (\n.south)--(out.north);}
+\end{tikzpicture}
+}
+\caption{CPU parallel execution modes reuse one window-processing function.}
+\label{fig:parallel}
+\end{figure}
+\textbf{Sequential} runs on a single thread in index order to produce our reference output. \textbf{OpenMP} gives each thread its own \texttt{std::ifstream} handle and writes directly to its assigned result slot with no locking on graph extraction. The main benchmark uses \texttt{dynamic} scheduling with chunk size 4. Errors inside worker threads are captured with a \texttt{std::atomic<bool>} flag and a critical section that keeps the first error message.
+
+\textbf{MPI} sorts windows by descending flow count and assigns them greedily to whichever rank has the fewest flows so far (Longest Processing Time, LPT). Equal flow counts approximate---though do not guarantee---equal runtime. \textbf{Hybrid} combines both: MPI distributes windows across ranks and OpenMP splits each rank's slice across threads using \texttt{MPI\_THREAD\_FUNNELED}, keeping all MPI calls outside the OpenMP region.
+
+Each window produces a trivially copyable \texttt{WindowResult} struct carrying its original index, metadata, and 33 features. \texttt{MPI\_Gatherv} collects results on rank 0, restores the original order, and writes the CSV so parallel outputs match the sequential baseline byte for byte.
+
+\clearpage
+\section{Benchmark method and correctness checks}
+We benchmarked on PARAM Rudra Intel Xeon Gold 6240R nodes using up to 48 cores on a single node and up to 80 cores across two nodes. In total we consolidated 82 configurations from 244 raw timing rows, summarizing repeated runs by median.
+
+Wall time measures the feature-extraction subprocess (index reading, graph/feature compute, MPI communication, and rank-0 CSV writing) and excludes dataset ZIP staging. Compute-only and wall-time speedups each divide by the matching sequential baseline time from the same binary and node (Job 195665).
+
+\begin{equation}S_p=\frac{T_1}{T_p},\qquad E_p=\frac{S_p}{p}\end{equation}
+\begin{equation}\mathrm{Throughput}=\frac{\text{processed flow records}}{\text{subprocess wall time}}\end{equation}
+Here $p$ is the allocated CPU core count, $T_1$ is the sequential time, and $T_p$ is the parallel time. For instance, CIC-DDoS2019 at 48 OpenMP threads gives $8.426811 / 0.369494 \approx 22.81\times$ speedup and $22.81 / 48 \approx 47.5\%$ efficiency.
+
+\subsection{Validation and parity checks}
+An independent Python script recomputed all 416 pilot windows (200,433 flows), checking 13,728 feature values and 3,744 graph-summary values with zero integer mismatches and max floating-point difference $\approx 1.07 \times 10^{-13}$. On both full datasets, the sequential reference (Job 195658) and two-node hybrid output (Job 195663) matched byte for byte with identical SHA-256 checksums.
+
+\subsection{Post-fix regression tests}
+We ran our full 89.43M-flow benchmarks on commit \texttt{eee24c2}. Later, we tightened OpenMP error handling and added stricter CLI argument validation in \texttt{src/feature\_extractor\_parallel.cpp}. Both updated binaries compiled cleanly under GCC 12.3.0 and Open MPI 4.1.5 and passed our 416-window pilot regression suite on node \texttt{rdcn20} (Job 195725, 4 CPUs): 28 test cases (8 positive runs, 13 invalid CLI checks, 5 malformed binary inputs, and 2 worker-error propagation tests) plus 2 determinism checks, matching the original pilot CSV byte for byte.
+
+We did not re-run full 89.43M-flow or multi-node sweeps after those fixes, so the scaling numbers in Sections 5.3--5.6 reflect the full production runs from commit \texttt{eee24c2}.
+
+\clearpage
+\section{Full-dataset benchmark results}
+Single-node 48-thread OpenMP gave the fastest wall time on both datasets: dropping CIC-DDoS2019 from 8.426811 s to 0.369494 s and NF-CSE-CIC-IDS2018-v3 from 9.775257 s to 1.220488 s. Table 5.1 keeps wall-time and compute-only speedups clearly separated.
+
+\begin{table}[H]
+\centering
+\caption{Selected full-dataset HPC benchmark results (commit \texttt{eee24c2})}
+{\fontsize{10}{11.5}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.12429\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.22857\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.08000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.15000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.18571\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.23143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Dataset} & \textbf{Mode} & \textbf{CPUs} & \textbf{Wall (s)} & \textbf{Wall speedup} & \textbf{Compute speedup} \\ \midrule
+CIC & Sequential & 1 & 8.426811 & 1.00\ensuremath{\times} & 1.00\ensuremath{\times} \\
+CIC & OpenMP & 48 & 0.369494 & 22.81\ensuremath{\times} & 33.13\ensuremath{\times} \\
+CIC & MPI (2 nodes) & 80 & 2.050343 & 4.11\ensuremath{\times} & 54.77\ensuremath{\times} \\
+CIC & Hybrid (2 nodes) & 80 & 1.108515 & 7.60\ensuremath{\times} & 58.33\ensuremath{\times} \\
+External & Sequential & 1 & 9.775257 & 1.00\ensuremath{\times} & 1.00\ensuremath{\times} \\
+External & OpenMP & 48 & 1.220488 & 8.01\ensuremath{\times} & 23.64\ensuremath{\times} \\
+External & MPI (2 nodes) & 80 & 3.018616 & 3.24\ensuremath{\times} & 60.26\ensuremath{\times} \\
+External & Hybrid (2 nodes) & 80 & 1.976675 & 4.95\ensuremath{\times} & 54.45\ensuremath{\times} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Compute time versus wall time}
+Two-node CIC hybrid (8 ranks $\times$ 10 threads) finished the compute phase in 0.142689 s, yet took 1.108515 s wall time. On the external dataset, 80-rank MPI took 0.148436 s compute vs 3.018616 s wall time, and two-node hybrid took 0.164259 s compute vs 1.976675 s wall time.
+
+Once graph extraction shrinks below a quarter of a second, MPI launch, index reading, gather, and serial rank-0 CSV writing dominate the clock. That is why two-node jobs hit $\approx$58--60\ensuremath{\times} compute-only speedup while still running slower end-to-end than 48-thread OpenMP.
+
+At 48 threads, OpenMP processed roughly \textbf{189.3 million flows/s} on CIC-DDoS2019 and \textbf{16.0 million flows/s} on the external dataset (computed from cleaned flows divided by feature-extraction wall time, excluding staging).
+
+\clearpage
+\section{Wall time and speedup}
+Figures~\ref{fig:walltime} and~\ref{fig:speedup} plot median end-to-end wall times and wall-time speedups across all CPU counts relative to the matched sequential baseline.
+
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.993\textwidth,height=0.39\textheight,keepaspectratio]{hpc_wall_time.png}{walltime.png}
+\caption{End-to-end feature-extraction wall time by execution mode and CPU count.}
+\label{fig:walltime}
+\end{figure}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.993\textwidth,height=0.39\textheight,keepaspectratio]{hpc_speedup.png}{speedup.png}
+\caption{End-to-end wall-time speedup relative to the matching sequential baseline.}
+\label{fig:speedup}
+\end{figure}
+{\small OpenMP scales cleanly inside a single node, while multi-process runs flatten out once non-compute overhead dominates.}
+
+\clearpage
+\section{Parallel efficiency and throughput}
+Parallel efficiency shows how much of ideal linear speedup we keep per allocated core as core counts grow.
+
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.993\textwidth,height=0.39\textheight,keepaspectratio]{hpc_efficiency.png}{efficiency.png}
+\caption{Parallel efficiency calculated from wall-time speedup divided by CPU count.}
+\label{fig:efficiency}
+\end{figure}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.993\textwidth,height=0.39\textheight,keepaspectratio]{hpc_throughput.png}{throughput.png}
+\caption{Peak flow-processing throughput by execution mode.}
+\label{fig:throughput}
+\end{figure}
+{\small Peak CIC throughput reached 189.3M flows/s at 48 OpenMP threads. Efficiency drops steadily at larger core counts because fixed I/O and launch costs stay constant while compute shrinks.}
+
+\clearpage
+\section{Scheduling and performance interpretation}
+Window sizes vary wildly in flow count, so assigning equal numbers of windows per thread creates uneven work. We tested \texttt{dynamic} (\texttt{chunk=4}), \texttt{static}, and \texttt{guided} OpenMP schedules at 16 threads alongside LPT distribution for MPI.
+
+\begin{table}[H]
+\centering
+\caption{OpenMP scheduling comparison at 16 threads (wall time)}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.25714\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.24286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.24714\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Dataset} & \textbf{Dynamic, chunk 4} & \textbf{Static} & \textbf{Guided} \\ \midrule
+CIC-DDoS2019 & 0.731649 s & 5.017180 s & 5.020031 s \\
+External & 1.683013 s & 2.319478 s & 2.323943 s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+Dynamic scheduling ran \textbf{6.86\ensuremath{\times} faster} than static and guided at 16 threads on CIC-DDoS2019. Because windows were sorted in descending flow-count order (heavy windows first), static and guided left some threads finishing early while others chewed through the large head chunks. Note that \texttt{static} and \texttt{guided} ran once each (versus three repetitions for \texttt{dynamic}), so this reflects head-heavy imbalance in our sorted queue rather than a universal claim that dynamic always wins.
+
+\subsection{Scalability limits}
+Independent windows keep the compute phase embarrassingly parallel, while rank-0 CSV writing stays serial and MPI adds startup/gather overhead. For our dataset sizes, 48-thread OpenMP is the practical choice for end-to-end wall time; multi-node MPI and hybrid become worthwhile mainly when workloads or memory footprints exceed one node.
+
+\subsection{Measurement notes}
+Subprocess wall times exclude ZIP staging, preprocessing, ML training, and dashboard runtime. Aggregate multi-rank MPI \texttt{MaxRSS} cannot be captured by single-process \texttt{ru\_maxrss}, and peak VRAM during GPU inference was not measured (only training VRAM was logged).
+
+\clearpage
+\chapter{Machine-Learning Implementation}
+\section{Models and feature representations}
+Each window becomes a fixed-length feature vector after C++ extraction. We tested three representations---flow-only (7 features), graph-only (17), and combined (24)---across three classifiers, giving nine trained models plus an all-DDoS Dummy Majority baseline.
+
+Listing~\ref{lst:py-features} shows the exact feature groups, and Appendix A lists every predictor.
+
+\begin{table}[H]
+\centering
+\caption{Model hyperparameters and settings}
+{\fontsize{10.5}{12.1}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.23571\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.76429\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Model} & \textbf{Settings} \\ \midrule
+Logistic Regression & Max 2,000 iterations; balanced class weights; seed 42; \texttt{StandardScaler} fitted on training data only. \\
+Random Forest & 200 trees; max depth 16; min leaf size 2; balanced class weights; 4 CPU workers; seed 42; no scaling. \\
+PyTorch MLP & Input 7, 17, or 24; hidden layers 64 and 32 with ReLU; dropout 0.1; single output logit; Adam, learning rate $10^{-3}$ (0.001), batch 256, 40 epochs; \texttt{BCEWithLogitsLoss} with training positive weight. \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Classification logic}
+Logistic Regression models class probability linearly; Random Forest averages decision trees to capture non-linear feature interactions; the compact MLP uses two hidden layers (3,713 trainable parameters on the 24-feature input) followed by a logistic sigmoid at inference time:
+
+\[x\to\mathrm{Dense}(64)\to\mathrm{ReLU}\to\mathrm{Dropout}(0.1)\to\mathrm{Dense}(32)\to\mathrm{ReLU}\to\mathrm{Dense}(1)\]
+DDoS is the positive class, and all confusion matrices use a fixed threshold of 0.50. Because ranking quality (AP) and thresholded error rates (F1, FPR) can disagree badly under class shift, we track both separately.
+
+\clearpage
+\section{Validation protocol and metrics}
+We ran bidirectional Leave-One-Capture-Out (LOCO) validation on the 10,355 CIC-DDoS2019 windows: train on capture \texttt{01-12} and validate on \texttt{03-11}, then swap roles. Scalers, class weights, and parameters were fitted inside each training fold only.
+
+\begin{figure}[H]
+\centering
+\resizebox{.85\textwidth}{!}{%
+\begin{tikzpicture}[box/.style={draw=cdacblue!65,fill=cdacblue!8,rounded corners=2pt,align=center,font=\small,text width=5.1cm,minimum height=.8cm},arr/.style={-{Latex[length=2mm]},thick,cdacblue!80}]
+ \node[box] (a) at (-3.8,0) {01-12 capture\\5,482 windows};
+ \node[box] (b) at (3.8,0) {03-11 capture\\4,873 windows};
+ \draw[arr] (a.east) to[bend left=18] node[above,font=\footnotesize] {Train $\to$ validate} (b.west);
+ \draw[arr] (b.west) to[bend left=18] node[below,font=\footnotesize] {Train $\to$ validate} (a.east);
+ \node[box,text width=7.8cm] (sel) at (0,-1.9) {Rank by mean internal F1; refit selected model on 10,355 windows};
+ \node[box,text width=7.8cm,fill=green!8] (test) at (0,-3.3) {External test: NF-CSE-CIC-IDS2018-v3\\53,799 binary-eligible windows, threshold 0.50};
+ \draw[arr] (a.south) -- (sel.north west);\draw[arr] (b.south) -- (sel.north east);\draw[arr] (sel)--(test);
+\end{tikzpicture}
+}
+\caption{Bidirectional capture-based internal validation and external evaluation.}
+\label{fig:loco}
+\end{figure}
+Selection chooses the highest mean internal F1 on CIC-DDoS2019 (tie-breaking on AP, lower FPR, simpler feature set, and inference time). One practical caveat: our batch script computed external predictions in the same run before writing \texttt{selected\_model\_meta.json}, so keeping external scores out of selection relied on the fixed rule rather than physically separate runs.
+
+\subsection{Evaluation metrics}
+\[\mathrm{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN}\]
+\[\mathrm{Precision}=\frac{TP}{TP+FP},\qquad \mathrm{Recall}=\frac{TP}{TP+FN}\]
+\[F_1=\frac{2\,\mathrm{Precision}\,\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}},\qquad \mathrm{FPR}=\frac{FP}{FP+TN}\]
+\[\mathrm{AP}=\sum_n(R_n-R_{n-1})P_n\]
+Here \texttt{AP} (saved under column \texttt{pr\_auc\_ap}) is stepwise Average Precision via \texttt{average\_precision\_score}, not trapezoidal PR-AUC \cite{sklearn-ap}.
+
+\clearpage
+\chapter{Experimental Results and Discussion}
+\section{Internal validation results}
+Table 7.1 averages results across the two LOCO folds. Combined Random Forest ranked first (0.9233 F1, 0.9706 AP) and was the only trained configuration to beat the all-DDoS Dummy Majority baseline (0.9004 F1).
+
+\begin{table}[H]
+\centering
+\caption{Mean internal LOCO metrics (CIC-DDoS2019)}
+{\fontsize{9.0}{10.4}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.195\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.130\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.095\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.095\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.115\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.125\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.120\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.125\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Model} & \textbf{Features} & \textbf{F1} & \textbf{AP} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{FPR} \\ \midrule
+Dummy Majority & None & 0.9004 & 0.8242 & 0.8242 & 0.8242 & 1.0000 & 1.0000 \\
+Random Forest & Combined & 0.9233 & 0.9706 & 0.8787 & 0.9229 & 0.9242 & 0.3474 \\
+Random Forest & Flow-only & 0.8882 & 0.9468 & 0.8193 & 0.8921 & 0.8885 & 0.4710 \\
+Random Forest & Graph-only & 0.8765 & 0.9551 & 0.8133 & 0.9114 & 0.8442 & 0.3750 \\
+PyTorch MLP & Combined & 0.8514 & 0.9594 & 0.8031 & 0.9413 & 0.7867 & 0.2626 \\
+PyTorch MLP & Graph-only & 0.8135 & 0.9508 & 0.7548 & 0.9388 & 0.7269 & 0.2506 \\
+PyTorch MLP & Flow-only & 0.7036 & 0.9226 & 0.6410 & 0.9123 & 0.5912 & 0.3342 \\
+Logistic Regression & Combined & 0.8341 & 0.9539 & 0.7855 & 0.9409 & 0.7619 & 0.2608 \\
+Logistic Regression & Graph-only & 0.8178 & 0.9506 & 0.7556 & 0.9330 & 0.7341 & 0.2550 \\
+Logistic Regression & Flow-only & 0.6616 & 0.9136 & 0.6279 & 0.9312 & 0.5563 & 0.3217 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Interpretation}
+Because 83.0\% of CIC-DDoS2019 windows contain DDoS traffic, blindly predicting DDoS for every window already scores 0.9004 F1 while failing on every benign window. Combined Random Forest improved F1 by 0.0229 (2.29 percentage points) above that baseline and beat both its flow-only and graph-only versions, yet still generated a 34.74\% mean internal FPR. Adding graph features helped every model family inside CIC-DDoS2019, though clearly did not solve false alarms.
+
+\clearpage
+\section{External cross-dataset results}
+NF-CSE-CIC-IDS2018-v3 has 52,083 benign and 1,716 DDoS windows (with 18,371 non-DDoS attack windows excluded from binary evaluation). Table 7.2 gives results for all nine models plus Dummy Majority at threshold 0.50.
+
+\begin{table}[H]
+\centering
+\caption{External evaluation metrics on NF-CSE-CIC-IDS2018-v3 (threshold 0.50)}
+{\fontsize{9.1}{10.5}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.17857\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.13571\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.12000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.12000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.11143\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.11000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.11286\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.11143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Model} & \textbf{Features} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{FPR} & \textbf{AP} \\ \midrule
+Dummy Majority & None & 0.0319 & 0.0319 & 1.0000 & 0.0618 & 1.0000 & 0.0319 \\
+Logistic Reg. & Flow-only & 0.5867 & 0.0424 & 0.5542 & 0.0788 & 0.4122 & 0.4798 \\
+Random Forest & Flow-only & 0.0695 & 0.0331 & 1.0000 & 0.0642 & 0.9612 & 0.5127 \\
+Logistic Reg. & Graph-only & 0.1455 & 0.0360 & 1.0000 & 0.0695 & 0.8827 & 0.0394 \\
+Random Forest & Graph-only & 0.1193 & 0.0350 & 1.0000 & 0.0675 & 0.9097 & 0.0347 \\
+Logistic Reg. & Combined & 0.1312 & 0.0354 & 1.0000 & 0.0684 & 0.8975 & 0.0393 \\
+Random Forest & Combined & 0.0999 & 0.0342 & 0.9994 & 0.0661 & 0.9298 & 0.1037 \\
+PyTorch MLP & Flow-only & 0.7469 & 0.0962 & 0.8258 & 0.1723 & 0.2556 & 0.5448 \\
+PyTorch MLP & Graph-only & 0.1368 & 0.0356 & 1.0000 & 0.0688 & 0.8917 & 0.0384 \\
+PyTorch MLP & Combined & 0.1269 & 0.0352 & 1.0000 & 0.0681 & 0.9018 & 0.0376 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Selected model versus strongest external ranking}
+Our internally selected combined Random Forest fell sharply on 2018 traffic: F1 = 0.0661, precision = 3.42\%, recall = 99.94\%, FPR = 92.98\%, and accuracy = 9.99\%. Flow-only PyTorch MLP ranked noticeably better externally (0.5448 AP, 0.1723 F1, 74.69\% accuracy), yet its FPR is still 25.56\%---meaning over a quarter of normal traffic would trigger false alarms.
+
+Following our pre-set rule, we did not swap the selected model after seeing external scores. None of these nine models is reliable enough for operational alerting at threshold 0.50.
+
+\clearpage
+\section{Comparative results and confusion matrix}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.993\textwidth,height=0.39\textheight,keepaspectratio]{ml_detection_comparison_corrected.png}{mlcomparison.png}
+\caption{Internal and external F1 and stepwise AP across all nine configurations versus Dummy Majority baselines.}
+\label{fig:mlcomparison}
+\end{figure}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.571\textwidth,height=0.39\textheight,keepaspectratio]{confusion_matrix_selected.png}{confusion.png}
+\caption{External confusion matrix for selected combined Random Forest at threshold 0.50.}
+\label{fig:confusion}
+\end{figure}
+Out of 53,799 eligible external windows, combined Random Forest caught 1,715 of 1,716 DDoS windows (missing only 1), but flagged 48,426 benign windows as attacks---leaving just 3,657 clean negatives. High recall means little when 93\% of benign traffic raises an alarm.
+
+\clearpage
+\section{External domain shift}
+The two datasets come from very different networks and exporters. In benign 2018 windows, median flow count jumps from 4 to 206, nodes from 4 to 130, and edges from 3 to 116, while graph density collapses and source entropy rises sharply.
+
+\begin{table}[H]
+\centering
+\caption{Benign-window median feature shift (2019 vs 2018)}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.25000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.21429\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25000\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.28571\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Feature} & \textbf{CIC benign} & \textbf{External benign} & \textbf{Observed change} \\ \midrule
+Flow count & 4 & 206 & 51.5\ensuremath{\times} higher \\
+Node count & 4 & 130 & 32.5\ensuremath{\times} higher \\
+Edge count & 3 & 116 & 38.7\ensuremath{\times} higher \\
+Graph density & 0.333 & 0.007 & 47.6\ensuremath{\times} lower \\
+Source entropy & 0.845 & 4.454 & 5.3\ensuremath{\times} higher \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.929\textwidth,height=0.39\textheight,keepaspectratio]{domain_shift_comparison.png}{domainshift.png}
+\caption{Benign-window feature shifts between datasets (logarithmic ratio scale).}
+\label{fig:domainshift}
+\end{figure}
+Because our graph counts and entropy are unnormalized, a classifier trained on tiny lab windows naturally mistakes busy enterprise benign windows for attack traffic. We did not isolate each shift factor individually, so these scale differences represent the most plausible explanation---not a single proven cause. Relative, scale-invariant graph features are the clearest fix to test next.
+
+\clearpage
+\chapter{GPU Implementation and Performance Analysis}
+\section{Controlled MLP benchmark}
+To check whether GPU acceleration actually pays off for a small tabular MLP, we benchmarked PyTorch 2.2.1 (CUDA 11.8) on an NVIDIA A100 80 GB PCIe against 4 CPU threads. On 40 epochs of training (10,355 windows, batch size 256), the A100 barely edged out the CPU: 1.634125 s vs 1.666605 s ($\approx$1.02\ensuremath{\times}), simply because a 3,713-parameter network is far too small to keep an A100 busy.
+
+Listing~\ref{lst:py-gpu} shows the MLP class and CUDA-synchronized H2D transfer timing.
+
+\begin{table}[H]
+\centering
+\caption{Combined-feature MLP inference on all 53,799 external windows}
+{\fontsize{10.1}{11.6}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.18571\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.27143\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.27143\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.27143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Batch size} & \textbf{CPU total (ms)} & \textbf{A100 total (ms)} & \textbf{Faster option} \\ \midrule
+256 & 21.01 & 48.11 & CPU 2.29\ensuremath{\times} \\
+1,024 & 8.24 & 15.50 & CPU 1.88\ensuremath{\times} \\
+4,096 & 2.98 & 5.84 & CPU 1.96\ensuremath{\times} \\
+53,799 & 2.591 & 1.577 & A100 1.64\ensuremath{\times} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=0.971\textwidth,height=0.39\textheight,keepaspectratio]{gpu_vs_cpu_mlp.png}{gpu.png}
+\caption{CPU (4 threads) versus NVIDIA A100 training and inference comparison.}
+\label{fig:gpu}
+\end{figure}
+At batch sizes 256, 1,024, and 4,096, CPU ran 1.88\ensuremath{\times}--2.29\ensuremath{\times} faster because PCIe transfers and kernel launches outweigh the tiny matrix multiplies. Only at full batch (53,799 windows) did the A100 pull ahead: 1.577 ms vs 2.591 ms (1.64\ensuremath{\times} end-to-end; 0.381 ms / 6.68\ensuremath{\times} compute-only). Peak VRAM was tracked during training (18.69 MiB allocated, 52.0 MiB reserved); inference rows carry \texttt{0.0} placeholders since inference VRAM was not sampled.
+
+\clearpage
+\chapter{Dashboard and System Verification}
+\section{Offline Streamlit interface}
+We developed a Streamlit dashboard to present the project's saved datasets, execution stages, graph visualizations, PARAM Rudra benchmarks and machine-learning results. It is an offline, replay-based interface rather than a live network-monitoring or mitigation system. The current sidebar provides six sections, as shown in Figure~\ref{fig:dashboard}.
+
+\begin{figure}[H]
+\centering
+\resizebox{.975\textwidth}{!}{%
+\begin{tikzpicture}[box/.style={draw=cdacblue!65,fill=cdacblue!8,rounded corners=2pt,align=center,font=\small,minimum height=.85cm,text width=2.4cm},arr/.style={-{Latex[length=2mm]},thick,cdacblue!80}]
+ \node[box,text width=10.2cm] (data) at (0,0) {Saved datasets, graph features, model predictions and benchmark CSVs};
+ \node[box,text width=10.2cm] (app) at (0,-1.25) {Offline Streamlit dashboard: visualization and inspection};
+ \node[box] (a) at (-7.5,-2.85) {Dataset\\Overview};
+ \node[box] (b) at (-4.5,-2.85) {Code Flow\\\& Roadmap};
+ \node[box] (c) at (-1.5,-2.85) {Visual\\Communication\\Graphs};
+ \node[box] (d) at (1.5,-2.85) {HPC Role\\\& Stats};
+ \node[box] (e) at (4.5,-2.85) {ML Role\\\& Stats};
+ \node[box] (f) at (7.5,-2.85) {Results:\\Benign vs\\DDoS};
+ \draw[arr] (data)--(app);
+ \foreach \n in {a,b,c,d,e,f} \draw[arr] (app.south)--(\n.north);
+\end{tikzpicture}
+}
+\caption{Navigation structure of the current offline Streamlit dashboard.}
+\label{fig:dashboard}
+\end{figure}
+\subsection{Dataset overview}
+The Dataset Overview summarizes 89,431,893 cleaned flows, 82,525 five-second windows, 64,154 windows eligible for binary classification and 18,371 excluded other-attack windows. As shown in Figure~\ref{fig:dashboard-dataset}, the development and external datasets have substantially different benign/DDoS class distributions.
+
+\begin{figure}[H]
+\centering
+\ProjectImage[width=\textwidth,height=0.31\textheight,keepaspectratio]{dashboard_dataset.png}{dashboard_overview.png}
+\caption{Dashboard: dataset overview and benign/DDoS class balance.}
+\label{fig:dashboard-dataset}
+\end{figure}
+
+\clearpage
+\subsection{Code flow and HPC performance}
+The Code Flow \& Roadmap section visualizes the six main stages from raw-data audit and binary window serialization through C++17 feature extraction, CPU machine learning, A100 GPU benchmarking and the dashboard. The HPC Role \& Stats section displays the recorded wall time, speedup, parallel efficiency and flow-processing throughput for the CPU execution modes.
+
+\begin{figure}[H]
+\centering
+\ProjectImage[width=\textwidth,height=0.31\textheight,keepaspectratio]{dashboard_roadmap.jpg}{dashboard_roadmap.png}
+\caption{Dashboard: end-to-end code flow and execution roadmap.}
+\label{fig:dashboard-roadmap}
+\end{figure}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=\textwidth,height=0.31\textheight,keepaspectratio]{dashboard_hpc.png}{dashboard_hpc.png}
+\caption{Dashboard: HPC wall time, speedup, efficiency and throughput.}
+\label{fig:dashboard-hpc}
+\end{figure}
+
+\clearpage
+\subsection{GPU benchmarking and machine-learning results}
+The GPU benchmark visualizes PyTorch MLP training time and inference throughput for the four-thread CPU and NVIDIA A100 GPU. The Results: Benign vs DDoS view presents the internal LOCO ranking, external evaluation warning, false-positive breakdown, F1/AP comparisons and external confusion matrix for the selected combined-feature Random Forest model.
+
+\begin{figure}[H]
+\centering
+\ProjectImage[width=\textwidth,height=0.25\textheight,keepaspectratio]{dashboard_gpu.png}{dashboard_gpu.png}
+\caption{Dashboard: CPU versus NVIDIA A100 GPU MLP benchmarking.}
+\label{fig:dashboard-gpu}
+\end{figure}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=\textwidth,height=0.25\textheight,keepaspectratio]{dashboard_results.png}{dashboard_inspector.png}
+\caption{Dashboard: Benign vs DDoS metrics, external test warning and internal LOCO ranking.}
+\label{fig:dashboard-results}
+\end{figure}
+\begin{figure}[H]
+\centering
+\ProjectImage[width=\textwidth,height=0.25\textheight,keepaspectratio]{dashboard_ml.png}{dashboard_ml.png}
+\caption{Dashboard: ML detection comparison and external confusion matrix.}
+\label{fig:dashboard-ml}
+\end{figure}
+The screenshots document the current presentation interface and the saved experimental results; they do not represent a new benchmark or live detection run.
+
+\clearpage
+\subsection{Testing and corrections}
+During testing of our earlier five-page dashboard implementation, an initial single-row Window Inspector filter failed because a slider could have identical minimum and maximum. We replaced it with a bounded numeric input and removed the 200-row truncation. Compatibility helpers support the two tested Streamlit versions.
+
+Listing~\ref{lst:streamlit-app} shows our compatibility helper and bounded selector. The saved external predictions Parquet file contains 53,799 rows and 46 columns.
+
+The automated suite passed 20/20 checks on the earlier five-page release under both local Streamlit 1.68.0 and cluster Streamlit 1.32.0, and passed 19/19 checks on the revised six-section dashboard under local Streamlit 1.68.0. Tests covered rendering, missing and empty data, one-row False Negatives and access to the first and last eligible external windows. The older 1.32.0 run logged 16 expire\_cache coroutine RuntimeWarnings at teardown; the outer SLURM error file was empty. These warnings did not cause test failures.
+
+\section{Model and artefact verification}
+All nine trained model configurations were checked against saved feature schemas and external predictions. Seven checkpoints were verified locally; two Random Forest checkpoints were reloaded on PARAM Rudra. The 484,191 repeated comparisons (nine configurations \ensuremath{\times} 53,799 windows) found no class-prediction mismatches at threshold 0.50. The two remote checkpoints showed exact schema matches and no loading warnings.
+
+\begin{table}[H]
+\centering
+\caption{Verification evidence and boundary}
+{\fontsize{10}{11.5}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.22143\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.40714\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Area} & \textbf{Reported evidence} & \textbf{Boundary} \\ \midrule
+Dataset audit & Validated counts and binary eligibility records & Raw data files are maintained separately \\
+Feature recomputation & 416-window pilot; 13,728 feature and 3,744 graph values checked & Not all production windows \\
+Historical parity & Sequential and two-node hybrid CSVs byte-identical for both datasets & Historical source only \\
+Corrected regression & 28 primary cases + 2 determinism assertions passed & Single four-CPU node; 416 windows \\
+Models & 484,191 comparisons; zero class mismatches & Existing external predictions, threshold 0.50 \\
+Dashboard & 20/20 (5-page, 1.32.0 \& 1.68.0); 19/19 (6-section, 1.68.0) & 16 teardown warnings on 1.32.0 \\
+File manifest & 158/158 SHA-256 checks passed & Historical manifest \\
+\bottomrule
+\end{tabular}}
+\end{table}
+We manually inspected the dashboard across sections, including the external model warning and an individual saved prediction. Our review did not cover every lower-page element or the browser developer console. Figures~\ref{fig:dashboard-dataset}--\ref{fig:dashboard-ml} show the current presentation interface.
+
+Appendix B lists experiment job records and principal artefacts. Fixed random seeds, feature schema and selection metadata support repeatability. Timing remains environment-dependent.
+
+The single-node batch staging excerpt is included in Listing~\ref{lst:slurm-bench}.
+
+\clearpage
+\chapter{Limitations, Conclusion and Future Scope}
+\section{Current limitations}
+\begin{itemize}
+\item \textbf{Poor cross-dataset reliability:} Combined Random Forest dropped to 0.0661 F1 and 92.98\% FPR on NF-CSE-CIC-IDS2018-v3, so it is unsuitable for real alerting at threshold 0.50. We also excluded 18,371 non-DDoS attack windows from binary scoring rather than mislabeling them as benign.
+\item \textbf{Severe scale and class shift:} DDoS share flips from 83.0\% in training to 3.19\% externally, while benign graph sizes jump more than 30\ensuremath{\times}.
+\item \textbf{Runtime overheads and missing telemetry:} MPI launch, gather, and serial rank-0 CSV writing dominate sub-second runs. Aggregate multi-rank MPI \texttt{MaxRSS} and GPU inference VRAM were not captured, and independent Python recomputation covered the 416-window pilot rather than all 82,525 windows.
+\item \textbf{Verification and scope boundaries:} Full-dataset benchmarks ran before Phase 17.1 C++ fixes (post-fix regression covered the 4-CPU pilot). External predictions were produced in the same batch before writing selection metadata. Overall, this is an offline replay prototype---not a live capture or blocking system.
+\end{itemize}
+
+\clearpage
+\section{Conclusion and future scope}
+Our results show two distinct lessons. On the HPC side, window-level graph extraction in C++17 scales well across CPU cores: 48-thread OpenMP cut CIC-DDoS2019 runtime from 8.43 s to 0.37 s (22.81\ensuremath{\times}, $\approx$189.3M flows/s), and two-node jobs reached 58.33\ensuremath{\times}--60.26\ensuremath{\times} compute-only speedup. On datasets of this size, however, MPI launch overhead and serial rank-0 CSV writing keep single-node OpenMP faster end-to-end.
+
+On the ML side, adding graph features boosted internal LOCO F1 above the 0.9004 dummy baseline (to 0.9233), yet severe domain shift caused the selected model to fail on NF-CSE-CIC-IDS2018-v3 (0.0661 F1, 92.98\% FPR). Flow-only MLP ranked better externally (0.5448 AP) but still missed the mark for real alerting. The A100 GPU test reinforced the same practical takeaway: offload pays off only once batch size outweighs transfer overhead (1.02\ensuremath{\times} training; 1.64\ensuremath{\times} full-batch inference).
+
+\subsection{Next steps}
+\begin{itemize}
+\item Replace raw counts with scale-invariant graph features (normalized entropy, degree ratios) and test on a fresh network dataset.
+\item Include the 18,371 non-DDoS attack windows in a multiclass setup and calibrate thresholds on a separate validation capture.
+\item Re-run full-dataset and multi-node benchmarks on the updated C++ binary, and replace serial CSV writing with parallel binary or Parquet output.
+\item Revisit GPU acceleration for larger neural models (or custom CUDA graph kernels) where transfer cost is actually amortized.
+\end{itemize}
+
+\clearpage\renewcommand{\bibname}{References}\phantomsection\addcontentsline{toc}{chapter}{References}
+\begin{thebibliography}{99}
+
+\bibitem{sharafaldin2019}
+I. Sharafaldin, A. H. Lashkari, S. Hakak, and A. A. Ghorbani,
+``Developing Realistic Distributed Denial of Service (DDoS) Attack Dataset and Taxonomy,''
+in \emph{Proceedings of the 2019 International Carnahan Conference on Security Technology (ICCST)}, 2019, pp. 1--8.
+\url{https://doi.org/10.1109/CCST.2019.8888419}.
+
+\bibitem{sarhan2021}
+M. Sarhan, S. Layeghy, N. Moustafa, and M. Portmann,
+``NetFlow Datasets for Machine Learning-Based Network Intrusion Detection Systems,''
+in \emph{Big Data Technologies and Applications}, 2021.
+\url{https://doi.org/10.1007/978-3-030-72802-1_9}.
+
+\bibitem{luay2025}
+M. Luay, S. Layeghy, M. Sarhan, S. Hosseininoorbin, N. Moustafa, and M. Portmann,
+\emph{NF-CSE-CIC-IDS2018-v3}, The University of Queensland eSpace Dataset, 2025.
+\url{https://doi.org/10.48610/ece9b83}.
+
+\bibitem{barsellotti2023}
+L. Barsellotti, L. De Marinis, F. Cugini, and F. Paolucci,
+``FTG-Net: Hierarchical Flow-to-Traffic Graph Neural Network for DDoS Attack Detection,''
+in \emph{Proceedings of the 2023 IEEE 24th International Conference on High Performance Switching and Routing (HPSR)}, 2023.
+\url{https://doi.org/10.1109/HPSR57248.2023.10147929}.
+
+\bibitem{abubakar2024}
+R. Abu Bakar, L. De Marinis, F. Cugini, and F. Paolucci,
+``FTG-Net-E: A Hierarchical Ensemble Graph Neural Network for DDoS Attack Detection,''
+\emph{Computer Networks}, vol. 250, article 110508, 2024.
+\url{https://doi.org/10.1016/j.comnet.2024.110508}.
+
+\bibitem{breiman2001}
+L. Breiman,
+``Random Forests,''
+\emph{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\url{https://doi.org/10.1023/A:1010933404324}.
+
+\bibitem{pedregosa2011}
+F. Pedregosa et al.,
+``Scikit-learn: Machine Learning in Python,''
+\emph{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011. \url{https://www.jmlr.org/papers/v12/pedregosa11a.html}.
+
+\bibitem{paszke2019}
+A. Paszke et al.,
+``PyTorch: An Imperative Style, High-Performance Deep Learning Library,''
+in \emph{Advances in Neural Information Processing Systems}, 2019. \url{https://arxiv.org/abs/1912.01703}.
+
+\bibitem{dagum1998}
+L. Dagum and R. Menon,
+``OpenMP: An Industry-Standard API for Shared-Memory Programming,''
+\emph{IEEE Computational Science \& Engineering}, vol. 5, no. 1, pp. 46--55, 1998.
+\url{https://doi.org/10.1109/99.660313}.
+
+\bibitem{mpiforum}
+Message Passing Interface Forum,
+\emph{MPI: A Message-Passing Interface Standard}, Version 4.0, 2021. \url{https://www.mpi-forum.org/docs/}.
+
+\bibitem{sklearn-ap}
+Scikit-learn documentation, ``average\_precision\_score,'' version 1.4.2.
+\url{https://scikit-learn.org/1.4/modules/generated/sklearn.metrics.average_precision_score.html}.
+\end{thebibliography}
+\clearpage
+\appendix
+\chapter{Selected Feature Schema}
+The combined representation contains 24 predictors: 7 flow-only and 17 graph-only features. Metadata and excluded features never enter model training.
+
+\begin{table}[H]
+\centering
+\caption{Selected feature schema}
+{\fontsize{9.5}{10.9}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.10714\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.32143\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.57143\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Group} & \textbf{Feature} & \textbf{Description} \\ \midrule
+Flow & flow\_count & Number of flows \\
+Flow & total\_packets & Sum of directional packet counts \\
+Flow & mean\_packets & Mean packet count per flow \\
+Flow & std\_packets & Population standard deviation of packets \\
+Flow & mean\_duration\_ms & Mean duration in milliseconds \\
+Flow & std\_duration\_ms & Population standard deviation of duration \\
+Flow & max\_duration\_ms & Maximum flow duration \\
+Graph & unique\_sources & Distinct source addresses \\
+Graph & unique\_destinations & Distinct destination addresses \\
+Graph & node\_count & Unique graph nodes \\
+Graph & edge\_count & Distinct directed non-self-loop edges \\
+Graph & mean\_in\_degree & Mean incoming degree across nodes \\
+Graph & max\_in\_degree & Maximum incoming degree \\
+Graph & max\_out\_degree & Maximum outgoing degree \\
+Graph & std\_in\_degree & Population standard deviation of in-degree \\
+Graph & std\_out\_degree & Population standard deviation of out-degree \\
+Graph & density & Directed graph density excluding self-loops \\
+Graph & mean\_in\_packets & Mean incoming packet aggregation \\
+Graph & max\_in\_packets & Maximum incoming packet aggregation \\
+Graph & max\_out\_packets & Maximum outgoing packet aggregation \\
+Graph & source\_entropy & Entropy of source flow distribution \\
+Graph & destination\_entropy & Entropy of destination flow distribution \\
+Graph & source\_concentration & Maximum share of flows from one source \\
+Graph & destination\_concentration & Maximum share of flows to one destination \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\clearpage
+\chapter{Experiment Records and Artifacts}
+\begin{table}[H]
+\centering
+\caption{PARAM Rudra SLURM job log}
+{\fontsize{9.6}{11.0}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.13}
+\rowcolors{2}{rowlight}{white}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.12\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.30\textwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.58\textwidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headlight} \textbf{Job ID} & \textbf{Purpose} & \textbf{Status and role} \\ \midrule
+195658 & Sequential baseline & Completed (0:0, \texttt{rdcn20}, 1 CPU) --- parity reference \\
+195660 & Pilot parallel check & Completed (0:0, \texttt{rdcn[27-28]}, 2 nodes) --- 416-window parity \\
+195661 & PyTorch GPU probe & Completed (0:0, \texttt{rdgpu01}) --- PyTorch 2.2.1 + CUDA 11.8 \\
+195662 & Single-node bench attempt & Failed (1:0) --- OpenMPI slot error, excluded from summaries \\
+195663 & Two-node HPC benchmark & Completed (0:0, \texttt{rdcn[27-28]}, 80 CPUs) --- MPI and hybrid scaling \\
+195665 & Single-node HPC benchmark & Completed (0:0, \texttt{rdcn20}, 48 CPUs) --- Seq/OpenMP/MPI/hybrid \\
+195666 & CPU ML pipeline & Completed (0:0, \texttt{rdcn25}, 4 CPUs) --- Parquet, LR, RF, Dummy \\
+195667 & GPU ML and benchmark & Completed (0:0, \texttt{rdgpu01}, 1\ensuremath{\times}A100) --- MLP train/test and timing \\
+195725 & Post-fix C++ regression & Completed (0:0, \texttt{rdcn20}, 4 CPUs) --- 28 tests + 2 determinism \\
+195738 & Verification job & Completed (0:0, \texttt{rdcn20}, 4 CPUs) --- Streamlit 1.32.0, remote RFs \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\section{Where the project files live}
+\begin{itemize}
+\item \textbf{In GitHub (\texttt{amitkr26/DDoS}):} C++17 sources (\texttt{feature\_\allowbreak extractor\_\allowbreak parallel.cpp}, \texttt{feature\_\allowbreak extractor\_\allowbreak v2.cpp}), Python ML/GPU/validation scripts, SLURM batch scripts, the raw-audit notebook (\path{docs/01-ddos-raw-dataset-audit.ipynb}), compact audit/window ZIPs, benchmark CSVs, plots, Parquet predictions, 7 saved model checkpoints, and Phase 17.3/17.4 logs.
+\item \textbf{Stored outside GitHub (PARAM Rudra / local backup):} The 987 MB binary archive (\texttt{DDoS\_\allowbreak HPC\_\allowbreak Binary\_\allowbreak V1\_\allowbreak 20261223\_\allowbreak 104417.zip}; SHA-256 manifest in \texttt{docs/}), the 2 unselected Random Forest \texttt{.joblib} checkpoints, and the earlier Kaggle preprocessing/windowing notebooks.
+\end{itemize}
+Appendix C includes short excerpts from the main implementation files.
+
+\chapter{Code Snippets and Implementation Highlights}
+\label{app:code}
+Below are six short excerpts from our implementation covering graph building (C++17), OpenMP/MPI window processing, feature-set definitions, CUDA-synchronized MLP timing, SLURM staging, and the Streamlit helper.
+
+\section{C++17 graph construction and hybrid execution}
+
+Listings~\ref{lst:cpp-graph} and~\ref{lst:cpp-hybrid} come from \texttt{src/feature\_extractor\_parallel.cpp}.
+
+\begin{lstlisting}[language=C++,caption={Directed weighted graph construction and self-loop exclusion in \texttt{src/feature\_extractor\_parallel.cpp}.},label={lst:cpp-graph}]
+    Graph graph;
+    for (const auto& flow : flows) {
+        graph.nodes.insert(flow.src_ip);
+        graph.nodes.insert(flow.dst_ip);
+        // Preserve nodes but exclude self-loop edges.
+        if (flow.src_ip == flow.dst_ip) {
+            ++graph.self_loop_flows;
+            continue;
+        }
+        uint64_t key = edge_key(flow.src_ip, flow.dst_ip);
+        auto& weight = graph.edges[key];
+        add_count(weight.flows, 1);
+        add_count(weight.packets, flow.packets_1);
+        add_count(weight.packets, flow.packets_2);
+        add_count(weight.bytes, flow.bytes_1);
+        add_count(weight.bytes, flow.bytes_2);
+    }
+    return graph;
+\end{lstlisting}
+
+\clearpage\subsection*{Hybrid window processing and MPI result reconstruction}
+\begin{lstlisting}[language=C++,caption={Thread-safe OpenMP window processing and rank-0 MPI gather in \texttt{src/feature\_extractor\_parallel.cpp}.},label={lst:cpp-hybrid}]
+            auto record_error = [&](const std::string& msg) {
+                #pragma omp critical(err_state)
+                {
+                    if (!local_err.load(std::memory_order_relaxed)) {
+                        local_err_msg = msg;
+                        local_err.store(true, std::memory_order_release);
+                    }
+                }
+            };
+            #pragma omp parallel
+            {
+                std::ifstream thread_input(opts.flows_path, std::ios::binary);
+                bool stream_ok = static_cast<bool>(thread_input);
+                if (!stream_ok) { record_error("Thread cannot open flow input"); }
+                const size_t n = local_indices.size();
+                // Dynamic branch (full code handles guided/static/dynamic).
+                #pragma omp for schedule(dynamic, opts.chunk)
+                for (size_t k = 0; k < n; ++k) {
+                    if (!stream_ok || local_err.load(std::memory_order_acquire)) { continue; }
+                    try {
+                        uint64_t idx = local_indices[k];
+                        local_results[k] = process_one_window(thread_input, fh, windows[idx], idx);
+                    } catch (const std::exception& e) { record_error(e.what()); }
+                }
+            }
+        MPI_Gatherv(local_results.data(), local_bytes, MPI_BYTE,
+            gathered.data(), recv_counts.data(), recv_displs.data(), MPI_BYTE, 0, MPI_COMM_WORLD);
+        if (rank == 0) {
+            final_results.resize(windows.size());
+            std::vector<uint8_t> seen(windows.size(), 0);
+            for (const auto& r : gathered) {
+                if (r.orig_index >= windows.size() || seen[r.orig_index]) {
+                    throw std::runtime_error("Duplicate or invalid orig_index after MPI gather");
+                }
+                seen[r.orig_index] = 1;
+                final_results[r.orig_index] = r;
+            }
+        }
+\end{lstlisting}
+
+\clearpage\section{Cross-dataset feature selection and GPU timing}
+
+Listings~\ref{lst:py-features} and~\ref{lst:py-gpu} show the feature-group definitions in \texttt{src/prepare\_ml\_and\_cpu.py} and the CUDA-synchronized \texttt{SimpleMLP} timer in \texttt{src/run\_mlp\_gpu.py}.
+
+\begin{lstlisting}[language=Python,caption={Cross-dataset feature groups in \texttt{src/prepare\_ml\_and\_cpu.py}.},label={lst:py-features}]
+FLOW_FEATURES = [
+    "flow_count", "total_packets", "mean_packets", "std_packets",
+    "mean_duration_ms", "std_duration_ms", "max_duration_ms",
+]
+GRAPH_FEATURES = [
+    "unique_sources", "unique_destinations", "node_count", "edge_count",
+    "mean_in_degree", "max_in_degree", "max_out_degree", "std_in_degree", "std_out_degree",
+    "density", "mean_in_packets", "max_in_packets", "max_out_packets",
+    "source_entropy", "destination_entropy", "source_concentration", "destination_concentration",
+]
+COMBINED_FEATURES = FLOW_FEATURES + GRAPH_FEATURES
+FEATURE_SETS = {"flow_only": FLOW_FEATURES, "graph_only": GRAPH_FEATURES, "combined": COMBINED_FEATURES}
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={PyTorch \texttt{SimpleMLP} and CUDA-synchronized H2D/compute timer in \texttt{src/run\_mlp\_gpu.py}.},label={lst:py-gpu}]
+class SimpleMLP(nn.Module):
+    def __init__(self, in_dim):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, 64), nn.ReLU(), nn.Dropout(0.1),
+            nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 1),
+        )
+    def forward(self, x):
+        return self.net(x).squeeze(-1)
+
+def train_mlp_timed(X_np, y_np, device, epochs=EPOCHS, batch_size=BATCH_SIZE, lr=LR, seed=SEED):
+    set_seed(seed)
+    pos, neg = float((y_np == 1).sum()), float((y_np == 0).sum())
+    is_cuda = device.type == "cuda"
+    if is_cuda:
+        torch.cuda.reset_peak_memory_stats(device); torch.cuda.synchronize(device)
+    t_total_start = time.perf_counter()
+    model = SimpleMLP(X_np.shape[1]).to(device)
+    criterion = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([neg / max(pos, 1.0)], device=device))
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    t_h2d_start = time.perf_counter()
+    X_t, y_t = torch.from_numpy(X_np).to(device), torch.from_numpy(y_np.astype(np.float32)).to(device)
+    if is_cuda:
+        torch.cuda.synchronize(device)
+    h2d_s = time.perf_counter() - t_h2d_start
+\end{lstlisting}
+
+\clearpage\section{PARAM Rudra SLURM staging script}
+Key staging lines from \texttt{src/run\_bench\_single\_node.sh} (dataset variables and benchmark loops omitted for space).
+
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\footnotesize,caption={Single-node PARAM Rudra SLURM staging and SHA-256 verification in \texttt{src/run\_bench\_single\_node.sh}.},label={lst:slurm-bench}]
+#!/bin/bash
+#SBATCH --job-name=ddos_bench_1n
+#SBATCH --account=cdacd
+#SBATCH --qos=chuk_delhi
+#SBATCH --partition=cpu
+#SBATCH --nodes=1
+#SBATCH --ntasks=48
+#SBATCH --time=00:40:00
+
+set -euo pipefail
+cd "$HOME/DDoS"
+module load compiler/gcc/12.3 compiler/openmpi/4.1.5
+export UCX_TLS=rc,sm,self UCX_LOG_LEVEL=warn OMP_PROC_BIND=close OMP_PLACES=cores
+STAGE=$(mktemp -d "/tmp/ddos_1n_${SLURM_JOB_ID}_XXXXXX")
+trap 'rm -rf -- "$STAGE" || true' EXIT
+unzip -q -j -n "$ZIP" "$PACKAGE/$DATASET/flows.bin" \
+    "$PACKAGE/$DATASET/windows.bin" "$PACKAGE/$DATASET/window_labels.parquet" -d "$DATA"
+(cd "$DATA" && printf '%s  flows.bin\n%s  windows.bin\n%s  window_labels.parquet\n' \
+    "$FLOW_SHA" "$WINDOW_SHA" "$LABEL_SHA" | sha256sum -c)
+\end{lstlisting}
+
+\clearpage\section{Streamlit dashboard helpers and window inspector}
+
+\begin{lstlisting}[language=Python,caption={Cross-version width helper and single-match safe Window Inspector in \texttt{app.py}.},label={lst:streamlit-app}]
+def _supports_string_width():
+    return _st_version_tuple() >= (1, 50, 0)
+
+def show_dataframe(container, df, **kwargs):
+    params = inspect.signature(container.dataframe).parameters
+    call_kwargs = dict(kwargs)
+    if _supports_string_width() and "width" in params:
+        call_kwargs.setdefault("width", "stretch")
+    elif "use_container_width" in params:
+        call_kwargs.setdefault("use_container_width", True)
+    return container.dataframe(df, **call_kwargs)
+
+# Bounded selector within page == "Window Inspector" (all 53,799 windows inspectable)
+total_matches = len(df)
+if total_matches == 0:
+    st.info("No eligible external test windows match the selected filter.")
+elif total_matches == 1:
+    idx = 0
+    st.caption("Showing the single matching window (match 1 of 1, index 0).")
+else:
+    idx = int(st.number_input(
+        f"Select window position (0 to {total_matches - 1:,})",
+        min_value=0, max_value=total_matches - 1, value=0, step=1, key=f"window_pos_{filt}",
+    ))
+\end{lstlisting}
+
+
+\end{document}

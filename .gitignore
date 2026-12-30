@@ -5,3 +5,5 @@ Thumbs.db
 *.tmp
 *.partial
 .streamlit/secrets.toml
+
+Backup/
